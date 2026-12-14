@@ -1,188 +1,123 @@
 # EVOLVIA
 
-Aplicación web de entrenamiento físico personalizado que combina seguimiento corporal, planificación de rutinas, registro del rendimiento y asistencia mediante inteligencia artificial. La plataforma adapta sus recomendaciones a los objetivos, nivel, disponibilidad, equipamiento y estado diario reportado por cada usuario.
+Plataforma web de entrenamiento físico y transformación corporal personalizada con IA. Integra registro de perfil, antropometría, objetivos, limitaciones, rutinas, seguimiento de sesiones, asesoría de entrenador y adaptación según el rendimiento diario.
 
-> **Estado de este documento:** arquitectura objetivo y guía de trabajo. No significa que todos los servicios estén implementados o desplegados.
+> **Estado:** este repositorio contiene la arquitectura objetivo, documentación y backlog. La publicación de historias/documentos no significa que los componentes estén implementados o desplegados.
 
-## Arquitectura tecnológica acordada
+## Arquitectura oficial
 
-| Capa | Tecnología | Responsabilidad |
+EVOLVIA adopta una **Arquitectura Distribuida en Capas con patrón BFF (NestJS) y Core Hexagonal (Spring Boot)**. A nivel global hay tres nodos desplegables: Angular SPA, NestJS BFF/orquestador y Spring Boot Core. El Core Java se despliega como una unidad transaccional modular, no como múltiples microservicios.
+
+| Componente | Tecnología | Responsabilidad |
 |---|---|---|
-| Frontend web | **Java + Vaadin** | Interfaz web, navegación, formularios, paneles y experiencia de entrenamiento. |
-| Backend principal | **Java + Spring Boot** | API de aplicación, autenticación/autorización, coordinación de casos de uso e integración de servicios. |
-| Backend complementario | **NestJS + TypeScript** | Servicio de dominio y persistencia asignada; expone API REST documentada. |
-| Base de datos | **PostgreSQL** | Almacenamiento relacional persistente. El acceso de la aplicación se realiza a través del servicio NestJS, propietario de sus esquemas y migraciones. |
-| Servicio de IA | **Java + Spring Boot** | Asistente conversacional, extracción estructurada, generación y ajuste de recomendaciones con validaciones de seguridad. |
-| Contratos | **REST/JSON + OpenAPI** | Comunicación versionada entre componentes. |
+| Frontend SPA | Angular + TypeScript + HTML5/CSS3 | Flujo Atleta y panel Entrenador, formularios reactivos, gráficas antropométricas y consumo exclusivo del BFF. |
+| BFF / Orquestador IA | NestJS + TypeScript + Node.js + WebSockets | API pública /api/v1, JWT, DTOs para Angular, agregación de endpoints del Core, orquestación del LLM y alertas en tiempo real. |
+| Core transaccional | Java + Spring Boot + JPA + PostgreSQL | Reglas de negocio, dominio, validaciones médicas/contraindicaciones, persistencia y transacciones ACID; arquitectura hexagonal. |
+| Proveedor IA | LLM externo (p. ej. Gemini/OpenAI, desacoplado por adapter) | Devuelve propuestas estructuradas limitadas a ejercicios permitidos. No accede a PostgreSQL. |
+| Base de datos | PostgreSQL, 3FN | Única fuente relacional de verdad. Spring Boot es el único propietario y único servicio de aplicación con conexión directa. |
 
-### Vista general
+### Topología
 
 ```mermaid
-flowchart TD
-  U[Usuario en navegador] --> FE[Frontend Java / Vaadin]
-  FE --> API[Backend principal Java / Spring Boot]
-  API --> NS[Backend complementario NestJS]
-  NS --> DB[(PostgreSQL)]
-  API --> AI[Servicio IA Java / Spring Boot]
-  AI --> API
-  API --> FE
+flowchart TB
+  subgraph PUBLIC["Zona pública / Internet HTTPS"]
+    ANG["Angular SPA"]
+    BFF["NestJS BFF + Orquestador IA"]
+    ANG <-->|"HTTPS REST / WebSocket"| BFF
+    LLM["Proveedor LLM externo"]
+    BFF <-->|"SDK / API"| LLM
+  end
+  subgraph PRIVATE["Red privada interna"]
+    CORE["Java + Spring Boot Core Hexagonal"]
+    DB[("PostgreSQL única · 3FN")]
+    CORE <-->|"JPA · transacciones ACID"| DB
+    BFF <-->|"HTTP interno + X-Internal-API-Key"| CORE
+  end
 ```
 
-**Reglas de integración**
-- El navegador se comunica con la aplicación web; no accede directamente a PostgreSQL.
-- Spring Boot coordina los casos de uso principales y aplica autenticación/autorización.
-- NestJS es el único componente de aplicación autorizado a escribir/leer las tablas que se le asignen en PostgreSQL. Ningún otro servicio se conecta directamente a esas tablas.
-- El servicio de IA no tiene credenciales de PostgreSQL. Recibe el contexto mínimo necesario por API y devuelve resultados estructurados.
-- Las decisiones críticas de seguridad del entrenamiento se validan en reglas deterministas del dominio; el LLM no puede anularlas.
-- Los contratos REST se versionan bajo `/api/v1` y se documentan con OpenAPI.
+### Reglas no negociables
+- Angular consume exclusivamente el BFF NestJS; no llama directamente al Core ni a PostgreSQL.
+- NestJS es el BFF y orquestador, no el propietario de las tablas PostgreSQL.
+- Spring Boot es el único servicio conectado directamente a PostgreSQL. Ningún otro servicio comparte escrituras directas.
+- El LLM se invoca desde NestJS mediante adapter y Structured Outputs; no tiene conexión a PostgreSQL.
+- El Core Spring Boot es un monolito modular con arquitectura hexagonal dentro de un sistema distribuido.
+- API pública versionada bajo `/api/v1`; contratos REST/JSON y OpenAPI.
+- La seguridad del entrenamiento se resuelve mediante reglas deterministas en Spring Boot, antes y después del LLM.
+- Con limitaciones físicas, una recomendación queda pendiente de aprobación por entrenador certificado.
+- Dolor agudo/emergencia excluye la IA y activa protocolo estático y alerta WebSocket.
+
+## Flujo funcional principal
+
+1. Usuario se registra.
+2. Completa perfil inicial: datos personales, antropometría y objetivos.
+3. Declara limitaciones físicas o lesiones.
+4. Spring Boot cruza las limitaciones con contraindicaciones y entrega una allowlist de ejercicios seguros.
+5. NestJS invoca al proveedor LLM con contexto mínimo y salida JSON estricta.
+6. Spring Boot vuelve a validar la propuesta. Si aplica, queda pendiente de validación humana.
+7. El usuario solicita asesoría mediante videollamada, mensaje o llamada, según disponibilidad del entrenador.
+8. El entrenador valida o ajusta el programa cuando corresponde.
+9. El usuario ejecuta sesiones diarias y registra su rendimiento.
+10. Si reporta dolor/emergencia, se detiene la sesión, se excluye IA y se activa el protocolo de ayuda.
+11. Se realiza seguimiento antropométrico y análisis del progreso.
+12. Usuario y entrenador revisan objetivos y ajustes; el programa evoluciona con confirmación y validaciones.
 
 ## Funcionalidades del producto
+- Registro, autenticación JWT y perfiles Atleta/Entrenador.
+- Perfil físico, objetivos, mediciones e historial antropométrico.
+- Registro de limitaciones, contraindicaciones y check-in diario.
+- Catálogo de ejercicios con grupo muscular, dificultad, técnica y recursos visuales.
+- Programas por semanas, días y objetivos; casa sin equipo, casa con equipo y gimnasio.
+- Sesiones guiadas, temporizadores, series, repeticiones, carga, descanso y registro de resultados.
+- Asistente IA para capturar datos, recomendar y adaptar rutinas.
+- Revisión humana de planes cuando existen limitaciones.
+- Seguimiento de progreso, alertas de dolor y asesoría.
+- Post-MVP: portal avanzado de entrenador, verificación de certificaciones, chat, videollamada y pagos.
 
-1. Registro, inicio/cierre de sesión y recuperación de acceso.
-2. Perfil, objetivos, experiencia, disponibilidad y preferencias.
-3. Registro histórico de peso y medidas corporales.
-4. Registro de condiciones, molestias, limitaciones y contraindicaciones declaradas.
-5. Check-in diario de energía, sueño, fatiga y dolor.
-6. Catálogo de ejercicios con instrucciones, variantes, equipo y medios con licencia.
-7. Programas multi-semana para casa sin equipo, casa con equipo y gimnasio.
-8. Reproductor de entrenamiento con series, repeticiones, pausas y temporizador.
-9. Registro de rendimiento real y percepción de esfuerzo.
-10. Asistente IA para capturar datos, proponer rutinas y explicar recomendaciones.
-11. Ajustes de entrenamiento basados en el rendimiento y estado diario, siempre sujetos a validación y confirmación del usuario.
-12. Panel de progreso, historial, privacidad y exportación de datos.
-13. Protocolo de seguridad ante dolor o señales de alarma.
-14. Funciones Post-MVP: portal de entrenador, verificación de certificaciones, chat, videollamadas y pagos.
+## Modelo de dominio del DER
 
-## Organización del repositorio propuesta
+El diagrama entregado representa, entre otras, las entidades: USUARIO, ENTRENADOR, PERFIL_FISICO, OBJETIVO, REGISTRO_PROGRESO, MEDICION_ANTROPOMETRICA, LIMITACION, CONTRAINDICACION, EJERCICIO, RECOMENDACION_IA, CONSULTA_ASESORIA, PROGRAMA_ENTRENAMIENTO, SEMANA_PROGRAMA, SESION_ENTRENAMIENTO y DETALLE_SESION. La cantidad exacta debe ratificarse contra el DER: el texto del documento técnico indica 13, pero su lista y el diagrama no coinciden en el conteo. No crear migraciones definitivas hasta cerrar esa revisión.
+
+## Estructura objetivo del repositorio
 
 ```text
 Evolvia/
-├── frontend-web/             # Java + Vaadin
-├── backend-core/             # Java + Spring Boot
-├── backend-domain/           # NestJS + TypeScript
-├── ai-service/               # Java + Spring Boot
-├── contracts/                # OpenAPI, JSON Schema y ejemplos
-├── docs/
-│   ├── ARCHITECTURE.md
-│   ├── ROADMAP.md
-│   └── decisions/
-├── infra/                    # Docker Compose, despliegue y observabilidad
-├── .editorconfig
-├── .gitignore
-└── README.md
+├── frontend-angular/       # Angular + TypeScript
+├── bff-nestjs/             # NestJS BFF, orquestación LLM y WebSockets
+├── core-springboot/        # Java + Spring Boot, Core Hexagonal y JPA
+├── contracts/              # OpenAPI, JSON Schema y ejemplos
+├── docs/                   # Arquitectura, roadmap y ADR
+└── infra/                  # Docker, despliegue y observabilidad
 ```
 
-Los directorios son la estructura objetivo; deben crearse al implementar cada componente. No se deben añadir carpetas vacías como si fueran servicios terminados.
+## Organización del equipo
 
-## Responsabilidades por componente
+Equipo objetivo: **6 integrantes**, organizados según la guía técnica:
+- 2 integrantes Frontend: Angular + TypeScript.
+- 2 integrantes Core Backend: Java + Spring Boot + JPA + PostgreSQL.
+- 2 integrantes BFF & IA: TypeScript + Node.js + NestJS + WebSockets + integración LLM.
 
-### Frontend web — Java + Vaadin
-- Vistas de registro, acceso, onboarding, perfil y preferencias.
-- Panel de usuario, medidas, peso, evolución y calendario.
-- Catálogo, detalle de ejercicios, rutinas y reproductor de sesiones.
-- Interfaz de conversación con el asistente IA.
-- Validación de formularios para usabilidad; el servidor vuelve a validar todo.
-- Diseño adaptable, accesibilidad, estados de carga/error/vacío y manejo seguro de sesión.
+Todos deben conocer la arquitectura global. La asignación exacta de tareas se refleja en las issues.
 
-### Backend principal — Java + Spring Boot
-- API de aplicación y coordinación de casos de uso.
-- Identidad, autorización y políticas de acceso.
-- Orquestación de perfil, entrenamiento, historial y recomendaciones.
-- Validación de entradas, límites, auditoría y trazabilidad.
-- Integración con NestJS y el servicio IA mediante clientes HTTP tipados.
-- OpenAPI, versionado, manejo uniforme de errores y observabilidad.
+## Plan de tres semanas
 
-### Backend complementario — NestJS + TypeScript
-- Módulos de dominio y persistencia que el equipo asigne explícitamente a este servicio.
-- Esquema PostgreSQL, migraciones, repositorios y transacciones de su ámbito.
-- Validación de DTO, autorización de operaciones y API documentada.
-- No duplicar reglas de negocio que ya pertenecen al backend Spring Boot.
-- No compartir escrituras directas a las mismas tablas con otros servicios.
+- **Semana 1:** arquitectura, repositorio, entorno, contratos, identidad, perfil, antropometría, limitaciones, catálogo.
+- **Semana 2:** programas, sesiones, rendimiento, extracción IA, guardrails, generación y adaptación.
+- **Semana 3:** dashboard, privacidad, emergencias, integración, pruebas, despliegue y aceptación.
 
-### Servicio IA — Java + Spring Boot
-- Conversación y extracción de datos a estructuras tipadas.
-- Solicitar confirmación antes de registrar o modificar datos del usuario.
-- Generar propuestas de programas usando datos mínimos y ejercicios permitidos.
-- Ajustar recomendaciones con check-ins y rendimiento histórico disponible.
-- Validar JSON de salida, referencias de ejercicios, volumen, frecuencia y límites.
-- Registrar proveedor/modelo, versión de prompt y reglas; ofrecer fallback seguro.
-- No diagnosticar, prescribir tratamientos ni sustituir profesionales de salud.
+MVP: HU-001 a HU-024. Post-MVP: HU-025 a HU-029.
 
-### PostgreSQL
-- Persistencia relacional, restricciones, índices y transacciones.
-- Backups, restauración probada, migraciones versionadas y datos ficticios de desarrollo.
-- Secretos y cadenas de conexión fuera del repositorio.
-- NestJS administra el acceso a los esquemas que tenga asignados; la base de datos es un servicio independiente, no una función de NestJS.
+## Calidad y seguridad
+- CI con build, lint, pruebas unitarias, integración, contratos y E2E.
+- JWT, HTTPS, CORS restringido, secretos en variables seguras y X-Internal-API-Key en llamadas privadas.
+- Logs estructurados y correlation ID; no registrar tokens ni datos sensibles.
+- Timeouts, keep-alive, compresión, paralelización y caché temporal solo cuando corresponda.
+- Fallo de reglas de seguridad implica bloquear la recomendación.
+- La IA no diagnostica ni sustituye la valoración profesional.
 
-## Requisitos no funcionales
-
-- Seguridad: HTTPS, contraseñas con hash robusto, sesiones/tokens seguros, autorización por recurso, rate limiting y gestión de secretos.
-- Privacidad: minimización, consentimiento informado, exportación/eliminación según política y no registrar información sensible en logs.
-- Calidad: pruebas unitarias, integración y E2E; revisión por Pull Request.
-- Disponibilidad: health checks, logs estructurados, métricas y manejo de fallos entre servicios.
-- Rendimiento: paginación, índices, límites de carga y timeouts.
-- Accesibilidad: navegación por teclado, etiquetas, contraste y mensajes comprensibles.
-- Compatibilidad: navegadores modernos en escritorio y móvil.
-- Seguridad del entrenamiento: reglas deterministas antes de toda recomendación IA; dolor o alarma bloquea progresión automática.
-
-## Equipo y calendario de referencia
-
-Equipo de **6 integrantes**, objetivo de entrega de **3 semanas**:
-
-| Asignación | Responsabilidad |
-|---|---|
-| 1 | Frontend Java/Vaadin |
-| 2 | Frontend Java/Vaadin e integración de UX |
-| 3 | Backend Java/Spring Boot |
-| 4 | Backend NestJS y PostgreSQL |
-| 5 | Servicio IA Java/Spring Boot |
-| 6 | Integración, contratos, pruebas, CI/CD y soporte transversal |
-
-La distribución es orientativa; el equipo debe ajustar responsables según habilidades y dependencias.
-
-- **Semana 1:** arquitectura, repositorio, entorno, contratos, acceso, perfil, datos y catálogo base.
-- **Semana 2:** programas, sesiones, registro de rendimiento, asistente IA y guardrails.
-- **Semana 3:** adaptación diaria, dashboard, privacidad, integración, pruebas y despliegue MVP.
-
-El alcance MVP corresponde a HU-001–HU-024. HU-025–HU-029 son Post-MVP y no deben desplazar la entrega esencial de tres semanas.
-
-## Calidad y Definition of Done
-
-Una historia se considera terminada cuando:
-- Sus criterios de aceptación están comprobados.
-- Tiene pruebas pertinentes aprobadas.
-- Contratos y documentación están actualizados.
-- Pasa build y CI.
-- Fue integrada mediante Pull Request revisado.
-- No contiene secretos ni datos personales reales en fixtures/logs.
-- El flujo fue probado de extremo a extremo cuando aplique.
-
-## Desarrollo local y configuración
-
-Los comandos definitivos de instalación y ejecución se documentarán cuando se creen los cuatro componentes y su configuración real. No se deben copiar comandos de la implementación anterior basada en Express/React como si fueran válidos para esta arquitectura.
-
-Variables esperadas (nombres de referencia; los valores se configuran localmente):
-- `SPRING_PROFILES_ACTIVE`
-- `SPRING_DATASOURCE_*` solo si un servicio Java necesita una base propia aprobada; no usar para saltarse la propiedad de datos de NestJS.
-- `NEST_DATABASE_URL`
-- `AI_PROVIDER_*` o variables equivalentes para el proveedor/modelo.
-- `AUTH_*`, `CORS_ALLOWED_ORIGINS` y configuración de observabilidad.
-
-Crear archivos `.env` locales a partir de plantillas seguras; nunca subir credenciales reales.
-
-## Documentación relacionada
-
+## Documentación y gestión
 - [Arquitectura detallada](docs/ARCHITECTURE.md)
-- [Roadmap y planificación](docs/ROADMAP.md)
-
-## Aviso
-
-EVOLVIA es una herramienta de apoyo al entrenamiento y seguimiento personal; no diagnostica enfermedades ni sustituye la evaluación de profesionales sanitarios. Las recomendaciones deben respetar las limitaciones declaradas y las reglas de seguridad del producto.
-
-
-## Gestión del backlog en GitHub
-
+- [Roadmap](docs/ROADMAP.md)
 - [GitHub Project #2](https://github.com/users/joinercantillo/projects/2)
-- [Guía para importar las 29 historias al Project](docs/GITHUB_PROJECT_SETUP.md)
-- [Script PowerShell de importación](scripts/import-issues-to-project2.ps1)
-- HU-001–HU-024 corresponden al MVP; HU-025–HU-029 son Post-MVP.
+- [Issues HU-001 a HU-029](https://github.com/joinercantillo/Evolvia/issues)
+- [Guía para importar issues al Project](docs/GITHUB_PROJECT_SETUP.md)
+- [Script PowerShell](scripts/import-issues-to-project2.ps1)
