@@ -1,122 +1,202 @@
-# Arquitectura de EVOLVIA
+# EVOLVIA — Arquitectura técnica oficial
 
-## 1. Objetivo
+## 1. Propósito y clasificación
 
-Definir una aplicación web modular implementada con frontend Java, backend principal Java/Spring Boot, backend complementario NestJS, PostgreSQL y un servicio de IA Java/Spring Boot. Los servicios se integran mediante contratos REST versionados.
+EVOLVIA utiliza una **Arquitectura Distribuida en Capas con patrón BFF (Backend For Frontend) y Core Hexagonal**.
 
-## 2. Decisiones arquitectónicas
+- Macroarquitectura: sistema distribuido con tres nodos desplegados independientemente: Angular SPA, NestJS BFF/orquestador y Spring Boot Core.
+- Core Java: una sola unidad transaccional modular, organizada con arquitectura hexagonal (puertos y adaptadores). No se divide el Core en microservicios independientes para el MVP.
+- BFF NestJS: arquitectura modular en capas (Controllers/Gateways, Services de orquestación y Adapters externos).
+- IA: proveedor LLM externo invocado desde NestJS mediante adapter; no es un nodo de negocio con acceso a datos.
 
-### ADR-001 — Aplicación web con frontend Java
-**Decisión:** utilizar Vaadin para construir la interfaz web en Java.  
-**Motivo:** permite que las vistas y la lógica de interacción se desarrollen principalmente en Java y se entreguen al navegador como aplicación web.  
-**Consecuencia:** el equipo debe conocer el ciclo de vida de Vaadin, sus componentes, navegación, seguridad y despliegue web.
-
-### ADR-002 — Backend principal Java/Spring Boot
-**Decisión:** Spring Boot será la capa principal de aplicación y coordinación.  
-**Responsabilidades:** casos de uso, autenticación/autorización, orquestación, validaciones de aplicación, integración con servicios y contratos públicos.
-
-### ADR-003 — Backend complementario NestJS
-**Decisión:** mantener un servicio NestJS + TypeScript separado para los módulos de dominio y persistencia asignados.  
-**Regla de propiedad:** NestJS es responsable exclusivo de las tablas/esquemas asignados. Spring Boot y el servicio IA consultan o solicitan cambios a través de la API NestJS; no acceden directamente a esas tablas.
-
-### ADR-004 — PostgreSQL
-**Decisión:** PostgreSQL como base relacional.  
-**Reglas:** migraciones versionadas, restricciones, índices, backups y datos ficticios. PostgreSQL es independiente del framework; NestJS gestiona el acceso de aplicación a los esquemas que posee.
-
-### ADR-005 — Servicio de IA Java
-**Decisión:** servicio independiente Java/Spring Boot.  
-**Reglas:** sin conexión directa a PostgreSQL; recibe contexto mínimo por API; devuelve resultados estructurados; reglas deterministas de seguridad prevalecen sobre la salida del modelo.
-
-## 3. Diagrama de contenedores
+## 2. Topología
 
 ```mermaid
-flowchart LR
-  Browser[Navegador] --> Vaadin[Frontend Java / Vaadin]
-  Vaadin --> Core[Backend Java / Spring Boot]
-  Core --> Domain[Backend NestJS / TypeScript]
-  Domain --> PG[(PostgreSQL)]
-  Core --> AI[Servicio IA Java / Spring Boot]
-  AI --> Core
+flowchart TB
+  subgraph PUBLIC["Zona pública / Internet · HTTPS"]
+    ANG["Cliente Web SPA\nAngular + TypeScript"]
+    BFF["BFF + Orquestador IA\nNestJS + TypeScript + WebSockets"]
+    LLM["Proveedor LLM externo\nGemini / OpenAI / adapter"]
+    ANG <-->|"HTTPS REST + WebSocket"| BFF
+    BFF <-->|"SDK/API · JSON estructurado"| LLM
+  end
+  subgraph PRIVATE["Red privada interna"]
+    CORE["Core Backend Transaccional\nJava + Spring Boot · Hexagonal"]
+    PG[("PostgreSQL única · 3FN")]
+    CORE <-->|"JPA · ACID · @Transactional"| PG
+    BFF <-->|"HTTP interno · X-Internal-API-Key"| CORE
+  end
 ```
 
-## 4. Límites y propiedad de datos
+## 3. Componentes y responsabilidades
 
-| Dominio | Servicio responsable propuesto | Datos principales |
-|---|---|---|
-| Identidad y acceso | Spring Boot | usuarios, credenciales, sesiones, roles |
-| Perfil y preferencias | NestJS | datos del perfil y preferencias |
-| Antropometría | NestJS | peso y medidas con historial |
-| Check-in diario | NestJS | energía, sueño, fatiga, dolor auto-reportados |
-| Catálogo y equipamiento | NestJS | ejercicios, equipo, variantes y restricciones |
-| Programas y sesiones | NestJS | planes, calendario, sesiones y rendimiento |
-| IA y trazabilidad de generación | Spring Boot / servicio IA | solicitudes, versiones de reglas/modelo y resultados |
-| Auditoría de aplicación | Spring Boot | eventos de seguridad y trazabilidad de casos de uso |
+### 3.1 Angular SPA — frontend
+- Angular + TypeScript + HTML5/CSS3.
+- Flujo Atleta y panel Entrenador.
+- Formularios reactivos, validaciones de experiencia de usuario y guards de navegación.
+- Interceptores JWT.
+- Dashboard y gráficas de progreso antropométrico.
+- Consume exclusivamente endpoints públicos del BFF: `/api/v1`.
+- No se conecta directamente con Spring Boot ni PostgreSQL.
 
-Esta asignación es una propuesta inicial que se debe ratificar en HU-001. Cada tabla debe tener un único servicio propietario. Evitar bases compartidas con escrituras desde varios servicios.
+### 3.2 NestJS — BFF y orquestador de IA
+Arquitectura modular por capas:
+- **Presentation / Edge:** Controllers REST, DTOs, validación, JWT Guards, WebSocket Gateways y CORS.
+- **Orchestration:** composición de dashboard, agregación de datos, construcción de prompts, validación de JSON Schema y coordinación del flujo IA.
+- **Integration / Adapters:** cliente HTTP hacia Spring Boot con keep-alive y adapter SDK hacia LLM.
+- **Realtime:** Socket.io para alertas de dolor/emergencia y asesorías.
+- Valida JWT, compone DTOs específicos de Angular y agrega endpoints del Core.
+- No mantiene conexión directa ni ORM hacia las tablas de PostgreSQL.
 
-## 5. Contratos y comunicación
+### 3.3 Spring Boot — Core transaccional
+Arquitectura hexagonal:
+- **Domain:** entidades puras y reglas de negocio, contraindicaciones y políticas de seguridad.
+- **Application:** casos de uso y transacciones, por ejemplo GenerarProgramaUseCase y AprobarRutinaUseCase.
+- **Infrastructure / Driven adapters:** JPA, Spring Data, PostgreSQL y adaptadores externos.
+- **Driving adapters:** controladores REST internos protegidos por X-Internal-API-Key.
+- Único propietario de PostgreSQL y único componente con credenciales de conexión.
+- Ejecuta validación determinista, postvalidación de respuesta IA y transacciones ACID para aprobar/activar programas.
 
-- REST/JSON sobre HTTPS.
-- Prefijo público `/api/v1`.
-- OpenAPI por servicio, almacenado en `contracts/openapi/`.
-- DTO explícitos; no exponer entidades ORM.
-- Errores uniformes con código, mensaje seguro, correlación y detalles de validación.
-- Paginación y filtros consistentes.
-- Fechas ISO-8601 con zona horaria explícita; medidas con unidad explícita.
-- Timeouts, reintentos limitados e idempotencia en operaciones que puedan repetirse.
+### 3.4 Proveedor LLM
+- Se integra desde NestJS mediante un adapter desacoplado.
+- Structured Outputs / JSON Schema, temperatura baja y contexto cerrado.
+- Recibe únicamente los IDs de ejercicios autorizados por Spring Boot y datos mínimos necesarios.
+- No accede a PostgreSQL.
+- No decide reglas clínicas ni puede anular contraindicaciones.
+
+## 4. Regla de oro de persistencia — Single Source of Truth
+
+Existe una sola base relacional PostgreSQL, normalizada a 3FN. **Spring Boot es el único dueño de la base y de las entidades del modelo; NestJS y el proveedor LLM no se conectan directamente.**
+
+El DER entregado muestra entidades como USUARIO, ENTRENADOR, PERFIL_FISICO, OBJETIVO, REGISTRO_PROGRESO, MEDICION_ANTROPOMETRICA, LIMITACION, CONTRAINDICACION, EJERCICIO, RECOMENDACION_IA, CONSULTA_ASESORIA, PROGRAMA_ENTRENAMIENTO, SEMANA_PROGRAMA, SESION_ENTRENAMIENTO y DETALLE_SESION. El texto del documento dice “13 entidades”, pero la lista y el DER visual no coinciden en el conteo. Se debe revisar el modelo fuente y cerrar el número/atributos antes de generar migraciones. No omitir ni inventar tablas para forzar ese número.
+
+Consecuencias:
+- JPA/Hibernate en Spring Boot es la única capa de persistencia relacional.
+- NestJS consulta y modifica información mediante endpoints internos de Spring Boot.
+- Las transacciones que cambian estado de recomendación/programa y aprobación humana se ejecutan dentro del Core.
+- Backups, migraciones y credenciales se administran en el servicio PostgreSQL; el acceso de aplicación pertenece al Core.
+
+## 5. Viajes de datos
+
+### 5.1 Viaje estándar (CRUD y agregación BFF)
+1. Angular envía HTTPS + JWT a NestJS.
+2. NestJS valida token, permisos y DTO.
+3. NestJS consulta uno o varios endpoints internos de Spring Boot; puede paralelizar consultas independientes con Promise.all.
+4. NestJS compone JSON específico para la vista Angular.
+5. NestJS responde al frontend.
+
+### 5.2 Viaje inteligente (IA + seguridad)
+1. Angular solicita recomendación o registra perfil/limitaciones mediante NestJS.
+2. NestJS envía los datos necesarios a Spring Boot.
+3. Spring Boot persiste/consulta el dominio y ejecuta prefiltrado determinista: LIMITACION + CONTRAINDICACION → allowlist de ejercicios seguros.
+4. NestJS invoca al LLM con contexto cerrado y solo IDs de allowlist.
+5. El LLM devuelve JSON estructurado (IDs, series, repeticiones y dosificación).
+6. NestJS valida esquema y reenvía resultado a Spring Boot.
+7. Spring Boot vuelve a validar IDs, reglas, limitaciones y dosificación.
+8. Si existe limitación física, estado PENDIENTE_VALIDACION hasta aprobación de entrenador certificado.
+9. BFF notifica resultado/pendiente a Angular y, si corresponde, al entrenador.
+
+### 5.3 Bypass de emergencia
+Ante dolor agudo o emergencia:
+- No invocar IA ni generar progresión.
+- Pausar sesión y preservar datos parciales.
+- NestJS activa WebSocket hacia entrenador autorizado.
+- Mostrar protocolo estático conservador y orientar a atención urgente cuando corresponda.
+- No prometer que el entrenador responderá ni sustituir servicios médicos.
+
+## 6. Seguridad clínica de IA — cuatro capas
+
+1. **Prefiltrado determinista en Spring Boot (Allowlist):** cruza lesiones/limitaciones con contraindicaciones y entrega al BFF solo ejercicios seguros.
+2. **Contexto cerrado y Structured Outputs en NestJS:** LLM recibe IDs permitidos y debe responder JSON conforme a esquema.
+3. **Postvalidación + Human-in-the-Loop:** Spring Boot vuelve a validar. Con limitación, plan queda PENDIENTE_VALIDACION hasta que entrenador certificado apruebe.
+4. **Bypass de emergencia:** dolor agudo/emergencia excluye IA; NestJS usa WebSocket y protocolos estáticos.
+
+Si una capa determinista falla, el sistema bloquea la recomendación (fail closed).
+
+## 7. Seguridad de red y comunicación
+- Angular↔NestJS: HTTPS público.
+- NestJS↔Spring Boot: red privada interna cuando el proveedor lo permita y cabecera X-Internal-API-Key.
+- NestJS↔LLM: TLS y secretos de proveedor en variables/secret manager.
+- CORS restringido al dominio frontend.
+- JWT en rutas públicas y WebSocket.
+- Timeouts, límites de payload y rate limiting.
+- Keep-Alive en HttpModule de NestJS.
+- Compresión Gzip/Brotli para respuestas grandes.
 - Correlation ID propagado entre servicios.
-- No registrar tokens, contraseñas, datos corporales ni contenido sensible de conversaciones.
+- Logs sin tokens, prompts sensibles ni datos corporales completos.
 
-## 6. Flujo de recomendación IA
+## 8. Rendimiento y resiliencia
+- Promise.all para llamadas independientes del BFF, con timeouts y manejo de fallos parciales.
+- Caché temporal para catálogos/reglas estáticas (por ejemplo 15 minutos) con invalidación al cambiar reglas.
+- Respuestas IA compactas: IDs y dosificación, evitando texto extenso innecesario.
+- Fallback manual si proveedor LLM no está disponible.
+- Reintentos limitados solo para operaciones idempotentes.
 
-1. El usuario inicia conversación o solicita ajuste.
-2. Spring Boot verifica identidad, permisos y consentimiento.
-3. Se consulta a NestJS únicamente por los datos necesarios.
-4. Se ejecuta primero el motor determinista de seguridad.
-5. El servicio IA recibe el contexto mínimo y el conjunto de ejercicios permitidos.
-6. El modelo devuelve una estructura JSON.
-7. El servicio valida esquema y reglas de dominio; ejercicios bloqueados no pueden reaparecer.
-8. Spring Boot presenta propuesta, explicación y advertencias.
-9. El usuario acepta o rechaza; solo una aceptación explícita persiste cambios del programa.
-10. Se registra trazabilidad técnica sin guardar información sensible innecesaria.
+## 9. Estructura de carpetas objetivo
 
-Ante dolor/alarma, la generación de progresión se detiene y se activa el protocolo definido por producto. Si falla el motor de seguridad, se falla de forma cerrada: no se recomienda.
-
-## 7. Seguridad, privacidad y salud
-
-- Autenticación segura, autorización por usuario y recurso.
-- Contraseñas con algoritmo de hash apropiado; nunca cifrado reversible.
-- Rate limiting en registro, acceso y endpoints sensibles.
-- Validación de entrada en frontend y servidor.
-- Secretos por variables de entorno/secret manager.
-- Consentimiento versionado y revocable cuando corresponda.
-- Minimización de datos enviados a proveedores de IA.
-- Exportación y eliminación conforme a política y obligaciones aplicables.
-- La IA no diagnostica ni prescribe tratamientos.
-- Reglas conservadoras y bloqueos deterministas para condiciones incompatibles.
-
-## 8. Pruebas y operación
-
-- Unitarias por módulo y servicio.
-- Integración de APIs y persistencia con PostgreSQL de pruebas.
-- Contratos OpenAPI y pruebas de compatibilidad.
-- E2E del flujo registro → onboarding → rutina → sesión → progreso.
-- Casos adversos del motor de seguridad IA.
-- Health/readiness checks, logs estructurados, métricas y alertas.
-- Backup y prueba periódica de restauración.
-- CI: formato, análisis estático, pruebas y build en Pull Request.
-
-## 9. Estructura objetivo del monorepo
-
+### Core Spring Boot
 ```text
-frontend-web/
-backend-core/
-backend-domain/
-ai-service/
-contracts/openapi/
-contracts/schemas/
-docs/decisions/
-infra/
+core-springboot/
+└── src/main/java/com/evolvia/core/
+    ├── shared/
+    │   └── security/InternalApiKeyFilter.java
+    ├── workouts/
+    │   ├── domain/model/
+    │   ├── domain/service/
+    │   ├── domain/port/in/
+    │   ├── domain/port/out/
+    │   ├── application/usecase/
+    │   └── infrastructure/adapter/
+    │       ├── in/web/
+    │       └── out/persistence/
+    ├── users/
+    ├── anthropometry/
+    └── coaching/
 ```
 
-Los componentes se implementarán por etapas; no asumir que la arquitectura documentada ya está desplegada.
+### BFF NestJS
+```text
+bff-nestjs/
+└── src/
+    ├── common/                 # JWT Guards, interceptors, filtros
+    ├── config/                 # Entorno, HttpModule, Keep-Alive
+    └── modules/
+        ├── auth/
+        ├── dashboard/
+        ├── ai-orchestrator/
+        │   └── providers/llm.adapter.ts
+        └── realtime/
+            └── emergency.gateway.ts
+```
+
+### Angular SPA
+```text
+frontend-angular/
+└── src/app/
+    ├── core/                   # Auth, interceptors, guards
+    ├── shared/                 # Componentes reutilizables
+    ├── features/
+    │   ├── athlete/
+    │   ├── trainer/
+    │   ├── profile/
+    │   ├── anthropometry/
+    │   ├── workouts/
+    │   ├── sessions/
+    │   └── progress/
+    └── services/               # Clientes API del BFF
+```
+
+## 10. Despliegue
+- Angular: Vercel o Netlify, HTTPS y API_URL apuntando solo al BFF.
+- NestJS: Railway o Render, servicio público HTTPS, CORS restringido, LLM_API_KEY e INTERNAL_API_KEY.
+- Spring Boot: Railway/Render en red privada o protegido con filtro X-Internal-API-Key.
+- PostgreSQL: Railway, Supabase o Neon; credenciales exclusivas de Spring Boot, backups automáticos.
+- La topología final debe impedir exposición pública directa del Core y de la base de datos.
+
+## 11. Calidad y gestión
+- Pruebas unitarias de dominio y casos de uso.
+- Pruebas integración Core/PostgreSQL, BFF/Core, adapter LLM y WebSocket.
+- Contract tests OpenAPI/JSON Schema.
+- E2E del flujo funcional y de los escenarios de seguridad.
+- GitFlow ligero: feature/*, Pull Requests revisados, congelamiento de commits antes de sustentación.
+- Equipo: 2 Angular, 2 Core Java, 2 NestJS/BFF & IA; los seis integrantes deben dominar la arquitectura completa.
