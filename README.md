@@ -178,3 +178,11 @@ Crear archivos `.env` locales a partir de plantillas seguras; nunca subir creden
 ## Aviso
 
 EVOLVIA es una herramienta de apoyo al entrenamiento y seguimiento personal; no diagnostica enfermedades ni sustituye la evaluación de profesionales sanitarios. Las recomendaciones deben respetar las limitaciones declaradas y las reglas de seguridad del producto.
+
+
+## Gestión del backlog en GitHub
+
+- [GitHub Project #2](https://github.com/users/joinercantillo/projects/2)
+- [Guía para importar las 29 historias al Project](docs/GITHUB_PROJECT_SETUP.md)
+- [Script PowerShell de importación](scripts/import-issues-to-project2.ps1)
+- HU-001–HU-024 corresponden al MVP; HU-025–HU-029 son Post-MVP.
