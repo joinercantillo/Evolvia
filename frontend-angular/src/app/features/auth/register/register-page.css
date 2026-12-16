@@ -1,0 +1,16 @@
+:host {
+  --page-img: url('https://images.unsplash.com/photo-1517836357463-d25dfeac3438?auto=format&fit=crop&w=1920&q=70');
+  display: block;
+}
+.auth-wrap { display: grid; place-items: center; padding: 1.5rem 1rem 3rem; }
+.auth-card { width: min(100%, 28rem); }
+.auth-card h1 { margin: 0 0 0.5rem; }
+.submit { width: 100%; margin-top: 0.4rem; text-decoration: none; }
+.center { text-align: center; margin-top: 0.5rem; }
+.links { margin-top: 1.2rem; text-align: center; color: var(--muted); }
+.strength { display: flex; align-items: center; gap: 0.7rem; margin: -0.4rem 0 1rem; font-size: 0.88rem; color: var(--muted); }
+.strength-bar { display: flex; gap: 0.3rem; flex: 1; }
+.strength-bar span { height: 0.45rem; flex: 1; border-radius: 999px; background: rgba(255,255,255,.18); }
+.strength-bar span.filled { background: var(--accent2); }
+.strength-bar span.filled.weak { background: #ff8a5c; }
+input[type='date'].input { color-scheme: dark; }

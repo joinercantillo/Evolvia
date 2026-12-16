@@ -1,0 +1,15 @@
+:host {
+  --page-img: url('https://images.unsplash.com/photo-1571902943202-507ec2618e8f?auto=format&fit=crop&w=1920&q=70');
+  display: block;
+}
+.auth-wrap { min-height: calc(100dvh - 7rem); display: grid; place-items: center; padding: 1.5rem 1rem 3rem; }
+.auth-card { width: min(100%, 26rem); }
+.auth-card h1 { margin: 0 0 0.5rem; }
+.submit { width: 100%; margin-top: 0.4rem; }
+.links { margin-top: 1.2rem; display: grid; gap: 0.5rem; text-align: center; }
+.links p { margin: 0; color: var(--muted); }
+.link-btn {
+  background: none; border: 0; color: var(--accent2); font: inherit; font-weight: 600;
+  cursor: pointer; padding: 0.25rem; justify-self: center;
+}
+.link-btn:hover { text-decoration: underline; }

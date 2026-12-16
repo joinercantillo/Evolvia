@@ -1,0 +1,328 @@
+/* EVOLVIA — Liquid Glass Fitness avanzado (rediseño visual, sin cambiar funcionalidades)
+ *
+ * Transparencia ~50 % SIN opacity:0.5 en el contenedor: el fondo del panel es
+ * RGBA semitransparente + backdrop-filter (blur del fondo). El contenido
+ * (texto/botones) nunca se vuelve transparente, así la legibilidad se mantiene.
+ */
+:root {
+  --bg: #070b18;
+  --text: #f6f8ff;
+  --muted: #ccd4ec;
+  --accent: #7c5cff;
+  --accent2: #00d4ff;
+  --danger: #ff9a9a;
+  --success: #7dffb2;
+  --radius: 1.4rem;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.55;
+  overflow-x: clip; /* evita scroll horizontal del fondo ampliado, sin romper position:sticky */
+}
+a { color: var(--accent2); }
+:focus-visible { outline: 3px solid var(--accent2); outline-offset: 2px; border-radius: 0.35rem; }
+
+/* ---------- Fondo de gimnasio con zoom lento (Ken Burns) + velo oscuro ---------- */
+.page-bg {
+  position: relative;
+  isolation: isolate;
+  min-height: 100dvh;
+  background-color: #0a0f1e; /* fallback si la foto no carga */
+}
+.page-bg::before {
+  content: "";
+  position: absolute;
+  inset: -4%; /* margen para que el zoom nunca enseñe los bordes */
+  z-index: -2;
+  background-image: var(--page-img, none);
+  background-size: cover;
+  background-position: center;
+  animation: kenburns 30s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.page-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 90% 55% at 50% 0%, rgba(124, 92, 255, 0.22), transparent 60%),
+    linear-gradient(165deg, rgba(7, 11, 24, 0.88), rgba(18, 13, 46, 0.78) 52%, rgba(2, 32, 48, 0.86));
+}
+@keyframes kenburns {
+  from { transform: scale(1) translateY(0); }
+  to { transform: scale(1.09) translateY(-1.5%); }
+}
+
+/* ---------- Panel Liquid Glass (~50 % transparente) con agua y reflejos ---------- */
+.glass {
+  position: relative;
+  overflow: hidden; /* recorta reflejos/ondas al radio del panel */
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.08) 45%, rgba(255, 255, 255, 0.04));
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.32);
+  box-shadow:
+    0 22px 50px rgba(0, 0, 0, 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.38),
+    inset 0 -12px 28px rgba(0, 212, 255, 0.07);
+}
+/* Reflejo de luz que recorre el panel (agua sobre cristal) */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.13) 48%, transparent 64%);
+  transform: translateX(-130%);
+  animation: sheen 11s ease-in-out infinite;
+}
+/* Luces ambientales líquidas a la deriva */
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: -35%;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 28% 18%, rgba(0, 212, 255, 0.15), transparent 42%),
+    radial-gradient(circle at 76% 82%, rgba(124, 92, 255, 0.17), transparent 46%);
+  animation: drift 14s ease-in-out infinite alternate;
+}
+.glass > * { position: relative; z-index: 1; }
+@keyframes sheen {
+  0%, 72% { transform: translateX(-130%); }
+  88%, 100% { transform: translateX(130%); }
+}
+@keyframes drift {
+  from { transform: translate3d(-2%, -1%, 0) scale(1); }
+  to { transform: translate3d(2.5%, 2%, 0) scale(1.06); }
+}
+.glass-panel {
+  border-radius: var(--radius);
+  padding: 1.7rem;
+  animation: panel-in 0.75s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Ondas expansivas de agua: corazones de onda (DOM decorativo, aria-hidden) */
+.ripples { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+.ripple {
+  position: absolute;
+  left: 50%;
+  bottom: -130px;
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(255, 255, 255, 0.3);
+  transform: translateX(-50%) scale(0.2);
+  opacity: 0;
+  animation: ripple-expand 5.5s ease-out infinite;
+}
+.ripple:nth-child(2) { animation-delay: 1.8s; }
+.ripple:nth-child(3) { animation-delay: 3.6s; }
+@keyframes ripple-expand {
+  0% { transform: translateX(-50%) scale(0.2); opacity: 0.55; }
+  75% { opacity: 0.12; }
+  100% { transform: translateX(-50%) scale(1.7); opacity: 0; }
+}
+
+/* Sin backdrop-filter: fondo oscuro casi opaco para no perder contraste */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: linear-gradient(150deg, rgba(24, 30, 54, 0.92), rgba(16, 20, 40, 0.9)); }
+}
+
+/* ---------- Botones animados: brillo líquido + onda al clic ---------- */
+.btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.7rem 1.5rem;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 1rem;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: transform 0.18s ease, filter 0.18s ease, box-shadow 0.25s ease, background-color 0.18s ease;
+}
+.btn::before { /* destello que recorre el botón al pasar el cursor */
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(115deg, transparent 30%, rgba(255, 255, 255, 0.35) 50%, transparent 70%);
+  transform: translateX(-140%) skewX(-12deg);
+  transition: transform 0.7s ease;
+}
+.btn:hover:not(:disabled)::before { transform: translateX(140%) skewX(-12deg); }
+.btn::after { /* onda circular al hacer clic */
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 0;
+  width: 11rem;
+  height: 11rem;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.5), transparent 68%);
+  transform: translate(-50%, -50%) scale(0);
+  opacity: 0;
+}
+.btn:active:not(:disabled) { transform: translateY(1px) scale(0.985); }
+.btn:active:not(:disabled)::after { animation: btn-ripple 0.65s ease-out; }
+@keyframes btn-ripple {
+  0% { transform: translate(-50%, -50%) scale(0); opacity: 0.9; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+.btn-primary {
+  background: linear-gradient(135deg, var(--accent), #3d7bff 55%, var(--accent2));
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(124, 92, 255, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+.btn-primary:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(0, 212, 255, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  border-color: rgba(255, 255, 255, 0.4);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+}
+.btn-ghost:hover:not(:disabled) { background: rgba(255, 255, 255, 0.22); transform: translateY(-2px); }
+.btn-sm { min-height: 42px; padding: 0.45rem 1.05rem; font-size: 0.92rem; }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- Formularios compartidos ---------- */
+.field { display: grid; gap: 0.35rem; margin-bottom: 1rem; }
+.field label { font-weight: 700; }
+.input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.7rem 0.9rem;
+  border-radius: 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  background: rgba(8, 12, 26, 0.58);
+  color: #fff;
+  font-size: 1rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.input:focus { border-color: var(--accent2); box-shadow: 0 0 0 3px rgba(0, 212, 255, 0.25); outline: none; }
+.input::placeholder { color: #a8b2cc; }
+.input.invalid { border-color: var(--danger); box-shadow: 0 0 0 2px rgba(255, 154, 154, 0.35); }
+.hint { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.error { margin: 0; font-size: 0.9rem; color: var(--danger); font-weight: 600; }
+.error::before {
+  content: "!";
+  display: inline-grid;
+  place-items: center;
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-right: 0.35rem;
+  border-radius: 50%;
+  background: rgba(255, 100, 100, 0.28);
+  border: 1px solid rgba(255, 154, 154, 0.7);
+  font-size: 0.72rem;
+  vertical-align: -0.15rem;
+}
+.alert { border-radius: 0.9rem; padding: 0.85rem 1rem; margin-bottom: 1rem; font-weight: 600; }
+.alert-error { background: rgba(255, 70, 70, 0.2); border: 1px solid rgba(255, 154, 154, 0.65); color: #ffe1e1; }
+.alert-success { background: rgba(40, 200, 120, 0.18); border: 1px solid rgba(125, 255, 178, 0.6); color: #dcffec; }
+.alert-info { background: rgba(0, 212, 255, 0.16); border: 1px solid rgba(0, 212, 255, 0.55); color: #dcf7ff; }
+.demo-badge {
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  margin-bottom: 0.8rem;
+  background: rgba(255, 190, 60, 0.22);
+  border: 1px solid rgba(255, 190, 60, 0.7);
+  color: #ffe6b0;
+}
+.spinner {
+  width: 1.05rem; height: 1.05rem; border-radius: 50%; flex-shrink: 0;
+  border: 2px solid rgba(255, 255, 255, 0.4); border-top-color: #fff;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Fotografías en tarjetas: zoom suave que invita (solo transform/opacity) */
+.photo-zoom { overflow: hidden; }
+.photo-zoom img { transition: transform 0.9s cubic-bezier(0.22, 0.9, 0.3, 1); }
+.photo-zoom:hover img, .photo-zoom:focus-within img { transform: scale(1.06); }
+
+/* ---------- Transiciones entre rutas (View Transitions API, vía Angular Router) ----------
+ * Único sistema de transición de página: la vista saliente se desvanece con
+ * desenfoque y la entrante emerge con escala ligera + desplazamiento sutil.
+ * Solo transform/opacity (+ blur corto sobre la "foto" de la página).
+ * Sin soporte de View Transitions, el navegador simplemente navega (fallback). */
+::view-transition-group(root) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.22, 0.9, 0.3, 1);
+}
+::view-transition-old(root) {
+  animation: vt-fade-out 0.45s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-fade-in 0.45s cubic-bezier(0.22, 0.9, 0.3, 1) both;
+}
+@keyframes vt-fade-out {
+  from { opacity: 1; transform: scale(1); filter: blur(0); }
+  to { opacity: 0; transform: scale(0.995) translateY(-6px); filter: blur(6px); }
+}
+@keyframes vt-fade-in {
+  from { opacity: 0; transform: scale(1.005) translateY(8px); filter: blur(6px); }
+  to { opacity: 1; transform: scale(1) translateY(0); filter: blur(0); }
+}
+
+/* ---------- Móvil: efectos más ligeros para no gastar batería ni datos ---------- */
+@media (max-width: 700px) {
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation-duration: 0.28s; }
+  ::view-transition-old(root) { animation-name: vt-fade-out; animation-duration: 0.28s; }
+  ::view-transition-new(root) { animation-name: vt-fade-in; animation-duration: 0.28s; }
+  .page-bg { background-attachment: scroll; }
+  .page-bg::before { animation: none; inset: 0; }
+  .glass {
+    -webkit-backdrop-filter: blur(12px) saturate(125%);
+    backdrop-filter: blur(12px) saturate(125%);
+  }
+  .glass::before, .glass::after { animation: none; }
+  .ripple { display: none; }
+  .btn { min-height: 52px; }
+  .glass-panel { padding: 1.3rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .page-bg::before, .glass::before, .glass::after, .ripple { animation: none !important; }
+  ::view-transition-group(root),
+  ::view-transition-old(root),
+  ::view-transition-new(root) { animation: none !important; }
+  .btn:hover:not(:disabled) { transform: none; }
+}
