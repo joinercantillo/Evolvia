@@ -75,7 +75,7 @@ flowchart TB
 
 ## Modelo de dominio del DER
 
-El diagrama entregado representa, entre otras, las entidades: USUARIO, ENTRENADOR, PERFIL_FISICO, OBJETIVO, REGISTRO_PROGRESO, MEDICION_ANTROPOMETRICA, LIMITACION, CONTRAINDICACION, EJERCICIO, RECOMENDACION_IA, CONSULTA_ASESORIA, PROGRAMA_ENTRENAMIENTO, SEMANA_PROGRAMA, SESION_ENTRENAMIENTO y DETALLE_SESION. La cantidad exacta debe ratificarse contra el DER: el texto del documento técnico indica 13, pero su lista y el diagrama no coinciden en el conteo. No crear migraciones definitivas hasta cerrar esa revisión.
+El DER actualizado define **17 entidades relacionales**, todas propiedad exclusiva del Core Spring Boot en PostgreSQL (3FN): `USUARIO`, `PERFIL_FISICO`, `OBJETIVO`, `MEDICION_ANTROPOMETRICA`, `REGISTRO_PROGRESO`, `LIMITACION`, `CONTRAINDICACION`, `EJERCICIO`, `RECOMENDACION_IA`, `ENTRENADOR`, `CONSENTIMIENTO_ENTRENADOR`, `RANKING_ENTRENADORES`, `CONSULTA_ASESORIA`, `PROGRAMA_ENTRENAMIENTO`, `SEMANA_PROGRAMA`, `SESION_ENTRENAMIENTO` y `DETALLE_SESION`. Antes de implementar funciones no representadas aún en el DER base (check-in diario detallado, mensajería persistente, verificación de certificaciones y pagos), se deberá aprobar su ampliación en el esquema del Core (ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Estructura objetivo del repositorio
 
@@ -116,8 +116,10 @@ MVP: HU-001 a HU-024. Post-MVP: HU-025 a HU-029.
 
 ## Documentación y gestión
 - [Arquitectura detallada](docs/ARCHITECTURE.md)
+- [Registro de Decisiones de Arquitectura (ADR)](docs/adr/README.md)
 - [Roadmap](docs/ROADMAP.md)
 - [GitHub Project #2](https://github.com/users/joinercantillo/projects/2)
 - [Issues HU-001 a HU-029](https://github.com/joinercantillo/Evolvia/issues)
 - [Guía para importar issues al Project](docs/GITHUB_PROJECT_SETUP.md)
-- [Script PowerShell](scripts/import-issues-to-project2.ps1)
+- [Script PowerShell (Windows)](scripts/import-issues-to-project2.ps1)
+- [Script Bash (Linux/macOS)](scripts/import-issues-to-project2.sh)

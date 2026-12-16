@@ -9,23 +9,69 @@ EVOLVIA utiliza una **Arquitectura Distribuida en Capas con patrón BFF (Backend
 - BFF NestJS: arquitectura modular en capas (Controllers/Gateways, Services de orquestación y Adapters externos).
 - IA: proveedor LLM externo invocado desde NestJS mediante adapter; no es un nodo de negocio con acceso a datos.
 
-## 2. Topología
+## 2. Diagramas de arquitectura
+
+### 2.1 Diagrama de contexto
+
+```mermaid
+flowchart LR
+  ATH["Atleta"]
+  TRN["Entrenador certificado"]
+  SYS["Plataforma EVOLVIA\nAngular SPA + NestJS BFF + Spring Boot Core"]
+  LLM["Proveedor LLM externo\nGemini / OpenAI"]
+
+  ATH <-->|"HTTPS REST / WSS"| SYS
+  TRN <-->|"HTTPS REST / WSS"| SYS
+  SYS <-->|"HTTPS API · JSON Schema"| LLM
+```
+
+### 2.2 Diagrama de contenedores (tres nodos desplegables)
 
 ```mermaid
 flowchart TB
   subgraph PUBLIC["Zona pública / Internet · HTTPS"]
-    ANG["Cliente Web SPA\nAngular + TypeScript"]
-    BFF["BFF + Orquestador IA\nNestJS + TypeScript + WebSockets"]
-    LLM["Proveedor LLM externo\nGemini / OpenAI / adapter"]
-    ANG <-->|"HTTPS REST + WebSocket"| BFF
-    BFF <-->|"SDK/API · JSON estructurado"| LLM
+    ANG["Nodo 1: Cliente Web SPA\nAngular + TypeScript"]
+    BFF["Nodo 2: BFF + Orquestador IA\nNestJS + TypeScript + WebSockets"]
+    LLM["Proveedor LLM externo\nAdapter desacoplado"]
+    ANG <-->|"HTTPS /api/v1 · JWT · WSS"| BFF
+    BFF <-->|"SDK/API · Structured Outputs"| LLM
   end
   subgraph PRIVATE["Red privada interna"]
-    CORE["Core Backend Transaccional\nJava + Spring Boot · Hexagonal"]
-    PG[("PostgreSQL única · 3FN")]
+    CORE["Nodo 3: Core Backend Transaccional\nJava + Spring Boot · Monolito Modular Hexagonal"]
+    PG[("PostgreSQL única · 3FN · 17 entidades")]
     CORE <-->|"JPA · ACID · @Transactional"| PG
     BFF <-->|"HTTP interno · X-Internal-API-Key"| CORE
   end
+```
+
+### 2.3 Diagrama de despliegue
+
+```mermaid
+flowchart TB
+  USER["Navegador Web\nAtleta / Entrenador"]
+
+  subgraph EDGE["Hosting estático público · HTTPS"]
+    VRC["Vercel / Netlify\nAngular SPA · API_URL -> BFF"]
+  end
+
+  subgraph APP_PUB["Nube pública · HTTPS / WSS"]
+    R_BFF["Railway / Render\nNestJS BFF + Socket.io\nCORS + JWT + LLM_API_KEY + INTERNAL_API_KEY"]
+  end
+
+  subgraph EXT["Servicios externos · TLS"]
+    EXT_LLM["API Proveedor LLM\nSin acceso a PostgreSQL"]
+  end
+
+  subgraph APP_PRIV["Red privada interna"]
+    R_CORE["Railway / Render privado\nSpring Boot Core Hexagonal\nInternalApiKeyFilter + Credenciales DB"]
+    DB_HOST[("Railway / Supabase / Neon\nPostgreSQL 3FN + Backups")]
+  end
+
+  USER -->|"HTTPS"| VRC
+  USER <-->|"HTTPS /api/v1 · WSS"| R_BFF
+  R_BFF <-->|"TLS · API Key"| EXT_LLM
+  R_BFF <-->|"HTTP interno · X-Internal-API-Key"| R_CORE
+  R_CORE <-->|"TLS/JDBC privado"| DB_HOST
 ```
 
 ## 3. Componentes y responsabilidades
@@ -68,7 +114,32 @@ Arquitectura hexagonal:
 
 Existe una sola base relacional PostgreSQL, normalizada a 3FN. **Spring Boot es el único dueño de la base y de las entidades del modelo; NestJS y el proveedor LLM no se conectan directamente.**
 
-El DER entregado muestra entidades como USUARIO, ENTRENADOR, PERFIL_FISICO, OBJETIVO, REGISTRO_PROGRESO, MEDICION_ANTROPOMETRICA, LIMITACION, CONTRAINDICACION, EJERCICIO, RECOMENDACION_IA, CONSULTA_ASESORIA, PROGRAMA_ENTRENAMIENTO, SEMANA_PROGRAMA, SESION_ENTRENAMIENTO y DETALLE_SESION. El texto del documento dice “13 entidades”, pero la lista y el DER visual no coinciden en el conteo. Se debe revisar el modelo fuente y cerrar el número/atributos antes de generar migraciones. No omitir ni inventar tablas para forzar ese número.
+El DER actualizado define **17 entidades relacionales** del modelo funcional, todas bajo propiedad exclusiva del Core Spring Boot:
+
+1. `USUARIO`
+2. `PERFIL_FISICO`
+3. `OBJETIVO`
+4. `MEDICION_ANTROPOMETRICA`
+5. `REGISTRO_PROGRESO`
+6. `LIMITACION`
+7. `CONTRAINDICACION`
+8. `EJERCICIO`
+9. `RECOMENDACION_IA`
+10. `ENTRENADOR`
+11. `CONSENTIMIENTO_ENTRENADOR`
+12. `RANKING_ENTRENADORES`
+13. `CONSULTA_ASESORIA`
+14. `PROGRAMA_ENTRENAMIENTO`
+15. `SEMANA_PROGRAMA`
+16. `SESION_ENTRENAMIENTO`
+17. `DETALLE_SESION`
+
+### 4.1 Ampliaciones requeridas antes de implementar funciones no cubiertas por el DER
+Antes de crear migraciones para funcionalidades que aún no están modeladas explícitamente en las 17 entidades base, el equipo Core deberá diseñar y aprobar su ampliación en PostgreSQL:
+- **Check-in diario detallado (`HU-008`):** registro estructurado por fecha/sesión de energía, descanso, fatiga, molestias y alertas de dolor agudo.
+- **Mensajería persistente y bitácora de emergencias (`HU-020`, `HU-027`):** historial de mensajes entre atleta y entrenador y trazabilidad de alertas críticas.
+- **Verificación de certificaciones (`HU-026`, Post-MVP):** documentos de soporte, estado de revisión y auditoría de validación de entrenadores.
+- **Pagos y comisiones (`HU-029`, Post-MVP):** órdenes de pago de asesorías, estados de transacción, referencias de pasarela externa y liquidación de comisiones.
 
 Consecuencias:
 - JPA/Hibernate en Spring Boot es la única capa de persistencia relacional.
@@ -200,3 +271,7 @@ frontend-angular/
 - E2E del flujo funcional y de los escenarios de seguridad.
 - GitFlow ligero: feature/*, Pull Requests revisados, congelamiento de commits antes de sustentación.
 - Equipo: 2 Angular, 2 Core Java, 2 NestJS/BFF & IA; los seis integrantes deben dominar la arquitectura completa.
+
+## 12. Contratos y registro de decisiones (ADR)
+- **Contratos oficiales (`contracts/`):** especificación OpenAPI para `/api/v1` (público) y endpoints internos BFF↔Core, más JSON Schema para las salidas estructuradas del proveedor LLM.
+- **Decisiones registradas:** ver [ADR-0001: Arquitectura distribuida en tres nodos con BFF NestJS y Core hexagonal Spring Boot](adr/0001-arquitectura-distribuida-bff-core-hexagonal.md) y el índice en [docs/adr/README.md](adr/README.md).
