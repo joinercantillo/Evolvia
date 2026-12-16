@@ -4,7 +4,7 @@ El conector GitHub disponible permite crear y verificar issues del repositorio, 
 
 ## Requisitos
 - GitHub CLI instalado: https://cli.github.com/
-- Ejecutar `gh auth login` y autorizar el acceso al repositorio y Projects.
+- Ejecutar `gh auth login --scopes project` (o `gh auth refresh -s project` si ya tienes sesión activa) y autorizar el acceso al repositorio y Projects.
 - Cuenta con permiso de edición en el Project #2.
 
 ## Ejecución en Windows PowerShell
@@ -14,6 +14,16 @@ Desde la raíz del repositorio:
 ```powershell
 gh auth status
 .\scripts\import-issues-to-project2.ps1
+```
+
+## Ejecución en Linux / macOS (Bash)
+
+Desde la raíz del repositorio:
+
+```bash
+gh auth status
+chmod +x scripts/import-issues-to-project2.sh
+./scripts/import-issues-to-project2.sh
 ```
 
 El script añade las issues HU-001 a HU-029 al Project #2. Es idempotente en el sentido práctico: si una issue ya está asociada, GitHub CLI puede informar que ya existe; no elimina ni modifica issues. Si se interrumpe, volver a ejecutarlo y verificar el tablero.
