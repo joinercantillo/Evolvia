@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+.gradle/
+
+# Build output and caches
+dist/
+build/
+target/
+coverage/
+.angular/
+.next/
+out/
+tmp/
+temp/
+
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+!.env.*.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+.secret/
+
+# IDE and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# Java
+*.class
+hs_err_pid*
+
+# Test output
+test-results/
+playwright-report/
