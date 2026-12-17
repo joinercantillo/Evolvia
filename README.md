@@ -117,6 +117,7 @@ MVP: HU-001 a HU-024. Post-MVP: HU-025 a HU-029.
 ## Documentación y gestión
 - [Arquitectura detallada](docs/ARCHITECTURE.md)
 - [Registro de Decisiones de Arquitectura (ADR)](docs/adr/README.md)
+- [Base de datos, migraciones y entorno local](docs/DATABASE_SETUP.md)
 - [Roadmap](docs/ROADMAP.md)
 - [GitHub Project #2](https://github.com/users/joinercantillo/projects/2)
 - [Issues HU-001 a HU-029](https://github.com/joinercantillo/Evolvia/issues)

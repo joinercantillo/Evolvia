@@ -1,0 +1,16 @@
+# Archivos de entorno locales con secretos (nunca versionar)
+.env
+.env.*
+!.env.example
+
+# Backups locales de PostgreSQL
+backups/
+*.sql.bak
+*.dump
+
+# Artefactos de IDE y sistema operativo
+.DS_Store
+Thumbs.db
+.idea/
+*.iml
+.vscode/settings.json
