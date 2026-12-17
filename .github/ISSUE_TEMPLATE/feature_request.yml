@@ -1,0 +1,28 @@
+name: Historia de usuario / mejora
+description: Proponer una funcionalidad o mejora.
+title: "[HU] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: Historia de usuario
+      placeholder: Como..., quiero..., para...
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Criterios de aceptación
+      description: Incluye criterios verificables por funcionalidad.
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencias y alcance
+      description: Indica HUs relacionadas, módulos y límites de arquitectura.
+  - type: textarea
+    id: tests
+    attributes:
+      label: Pruebas y evidencias esperadas

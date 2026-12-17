@@ -1,0 +1,38 @@
+name: Reporte de error
+description: Reportar un error reproducible de EVOLVIA.
+title: "[BUG] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Descripción
+      description: ¿Qué sucede?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Pasos para reproducir
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Resultado esperado
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidencias
+      description: Capturas o logs sin datos personales ni secretos.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Verificaciones
+      options:
+        - label: Revisé que no existan reportes duplicados.
+          required: true
+        - label: Eliminé tokens, contraseñas y datos personales de las evidencias.
+          required: true
