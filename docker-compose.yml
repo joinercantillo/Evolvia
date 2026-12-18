@@ -1,0 +1,72 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: evolvia-postgres-dev
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-evolvia_dev}
+      POSTGRES_USER: ${POSTGRES_USER:-evolvia_core}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-evolvia_dev_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - evolvia_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-evolvia_core} -d ${POSTGRES_DB:-evolvia_dev}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - evolvia-private
+
+  postgres-test:
+    image: postgres:16-alpine
+    container_name: evolvia-postgres-test
+    profiles: ["test"]
+    environment:
+      POSTGRES_DB: ${POSTGRES_TEST_DB:-evolvia_test}
+      POSTGRES_USER: ${POSTGRES_TEST_USER:-evolvia_test}
+      POSTGRES_PASSWORD: ${POSTGRES_TEST_PASSWORD:-evolvia_test_pass}
+    ports:
+      - "${POSTGRES_TEST_PORT:-5433}:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_TEST_USER:-evolvia_test} -d ${POSTGRES_TEST_DB:-evolvia_test}"]
+      interval: 3s
+      timeout: 5s
+      retries: 10
+    networks:
+      - evolvia-private
+
+  core-springboot:
+    build:
+      context: ./core-springboot
+      dockerfile: Dockerfile
+    container_name: evolvia-core-springboot
+    profiles: ["app"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      CORE_PORT: ${CORE_PORT:-8081}
+      DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-evolvia_dev}
+      DB_USERNAME: ${POSTGRES_USER:-evolvia_core}
+      DB_PASSWORD: ${POSTGRES_PASSWORD:-evolvia_dev_pass}
+    ports:
+      - "${CORE_PORT:-8081}:${CORE_PORT:-8081}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${CORE_PORT:-8081}/actuator/health/readiness | grep -q '\"status\":\"UP\"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+    networks:
+      - evolvia-private
+
+volumes:
+  evolvia_pgdata:
+
+networks:
+  evolvia-private:
+    driver: bridge

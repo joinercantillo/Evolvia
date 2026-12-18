@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: ${TEST_DB_URL:jdbc:postgresql://localhost:5433/evolvia_test}
+    username: ${TEST_DB_USERNAME:evolvia_test}
+    password: ${TEST_DB_PASSWORD:evolvia_test_pass}
+  flyway:
+    enabled: true
+    clean-disabled: false
+    locations: classpath:db/migration,classpath:db/seed
+
+management:
+  endpoint:
+    health:
+      show-details: always
