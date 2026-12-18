@@ -38,7 +38,7 @@ flowchart TB
   end
   subgraph PRIVATE["Red privada interna"]
     CORE["Nodo 3: Core Backend Transaccional\nJava + Spring Boot · Monolito Modular Hexagonal"]
-    PG[("PostgreSQL única · 3FN · 17 entidades")]
+    PG[("PostgreSQL única · 3FN · 18 entidades")]
     CORE <-->|"JPA · ACID · @Transactional"| PG
     BFF <-->|"HTTP interno · X-Internal-API-Key"| CORE
   end
@@ -114,7 +114,7 @@ Arquitectura hexagonal:
 
 Existe una sola base relacional PostgreSQL, normalizada a 3FN. **Spring Boot es el único dueño de la base y de las entidades del modelo; NestJS y el proveedor LLM no se conectan directamente.**
 
-El DER actualizado define **17 entidades relacionales** del modelo funcional, todas bajo propiedad exclusiva del Core Spring Boot:
+El DER actualizado define **18 entidades relacionales** del modelo funcional, todas bajo propiedad exclusiva del Core Spring Boot:
 
 1. `USUARIO`
 2. `PERFIL_FISICO`
@@ -127,15 +127,16 @@ El DER actualizado define **17 entidades relacionales** del modelo funcional, to
 9. `RECOMENDACION_IA`
 10. `ENTRENADOR`
 11. `CONSENTIMIENTO_ENTRENADOR`
-12. `RANKING_ENTRENADORES`
+12. `RANKING_ENTRENADOR`
 13. `CONSULTA_ASESORIA`
 14. `PROGRAMA_ENTRENAMIENTO`
 15. `SEMANA_PROGRAMA`
 16. `SESION_ENTRENAMIENTO`
 17. `DETALLE_SESION`
+18. `NOTIFICACIONES`
 
 ### 4.1 Ampliaciones requeridas antes de implementar funciones no cubiertas por el DER
-Antes de crear migraciones para funcionalidades que aún no están modeladas explícitamente en las 17 entidades base, el equipo Core deberá diseñar y aprobar su ampliación en PostgreSQL:
+Antes de crear migraciones para funcionalidades que aún no están modeladas explícitamente en las 18 entidades del DER actualizado, el equipo Core deberá diseñar y aprobar su ampliación en PostgreSQL:
 - **Check-in diario detallado (`HU-008`):** registro estructurado por fecha/sesión de energía, descanso, fatiga, molestias y alertas de dolor agudo.
 - **Mensajería persistente y bitácora de emergencias (`HU-020`, `HU-027`):** historial de mensajes entre atleta y entrenador y trazabilidad de alertas críticas.
 - **Verificación de certificaciones (`HU-026`, Post-MVP):** documentos de soporte, estado de revisión y auditoría de validación de entrenadores.

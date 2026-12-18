@@ -46,3 +46,6 @@ hs_err_pid*
 # Test output
 test-results/
 playwright-report/
+
+# Database backups
+backups/
