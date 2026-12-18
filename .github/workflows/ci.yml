@@ -115,12 +115,26 @@ jobs:
       - name: Maven verify
         if: steps.detect.outputs.build == 'maven'
         working-directory: core-springboot
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/${{ secrets.POSTGRES_DB }}
+          SPRING_DATASOURCE_USERNAME: ${{ secrets.POSTGRES_USER }}
+          SPRING_DATASOURCE_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
         run: |
           if [[ -f mvnw ]]; then chmod +x mvnw && ./mvnw --batch-mode --no-transfer-progress verify
           else mvn --batch-mode --no-transfer-progress verify; fi
       - name: Gradle test and build
         if: steps.detect.outputs.build == 'gradle'
         working-directory: core-springboot
+        env:
+          SPRING_DATASOURCE_URL: jdbc:postgresql://localhost:5433/${{ secrets.POSTGRES_DB }}
+          SPRING_DATASOURCE_USERNAME: ${{ secrets.POSTGRES_USER }}
+          SPRING_DATASOURCE_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          POSTGRES_DB: ${{ secrets.POSTGRES_DB }}
+          POSTGRES_USER: ${{ secrets.POSTGRES_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
         run: |
           if [[ -f gradlew ]]; then chmod +x gradlew && ./gradlew test build
           else gradle test build; fi
