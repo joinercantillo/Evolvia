@@ -75,7 +75,7 @@ flowchart TB
 
 ## Modelo de dominio del DER
 
-El DER actualizado define **17 entidades relacionales**, todas propiedad exclusiva del Core Spring Boot en PostgreSQL (3FN): `USUARIO`, `PERFIL_FISICO`, `OBJETIVO`, `MEDICION_ANTROPOMETRICA`, `REGISTRO_PROGRESO`, `LIMITACION`, `CONTRAINDICACION`, `EJERCICIO`, `RECOMENDACION_IA`, `ENTRENADOR`, `CONSENTIMIENTO_ENTRENADOR`, `RANKING_ENTRENADORES`, `CONSULTA_ASESORIA`, `PROGRAMA_ENTRENAMIENTO`, `SEMANA_PROGRAMA`, `SESION_ENTRENAMIENTO` y `DETALLE_SESION`. Antes de implementar funciones no representadas aún en el DER base (check-in diario detallado, mensajería persistente, verificación de certificaciones y pagos), se deberá aprobar su ampliación en el esquema del Core (ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
+El DER actualizado define **18 entidades relacionales**, todas propiedad exclusiva del Core Spring Boot en PostgreSQL (3FN): `USUARIO`, `PERFIL_FISICO`, `OBJETIVO`, `MEDICION_ANTROPOMETRICA`, `REGISTRO_PROGRESO`, `LIMITACION`, `CONTRAINDICACION`, `EJERCICIO`, `RECOMENDACION_IA`, `ENTRENADOR`, `CONSENTIMIENTO_ENTRENADOR`, `RANKING_ENTRENADOR`, `CONSULTA_ASESORIA`, `PROGRAMA_ENTRENAMIENTO`, `SEMANA_PROGRAMA`, `SESION_ENTRENAMIENTO`, `DETALLE_SESION` y `NOTIFICACIONES` y `NOTIFICACIONES`. Antes de implementar funciones no representadas aún en el DER base (check-in diario detallado, mensajería persistente, verificación de certificaciones y pagos), se deberá aprobar su ampliación en el esquema del Core (ver [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)).
 
 ## Estructura objetivo del repositorio
 

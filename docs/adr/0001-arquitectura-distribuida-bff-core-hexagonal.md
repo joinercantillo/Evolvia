@@ -32,7 +32,7 @@ Adoptar una **Arquitectura Distribuida en Capas con patrón BFF (Backend For Fro
 
 3. **Core Transaccional (`core-springboot/` — Java + Spring Boot + JPA):**
    - Estructurado como un **monolito modular con arquitectura hexagonal** (puertos y adaptadores), no como un conjunto de microservicios internos para el MVP.
-   - Es el **único propietario de la base de datos PostgreSQL (3FN)** y de las **17 entidades relacionales** del DER actualizado (`USUARIO`, `PERFIL_FISICO`, `OBJETIVO`, `MEDICION_ANTROPOMETRICA`, `REGISTRO_PROGRESO`, `LIMITACION`, `CONTRAINDICACION`, `EJERCICIO`, `RECOMENDACION_IA`, `ENTRENADOR`, `CONSENTIMIENTO_ENTRENADOR`, `RANKING_ENTRENADORES`, `CONSULTA_ASESORIA`, `PROGRAMA_ENTRENAMIENTO`, `SEMANA_PROGRAMA`, `SESION_ENTRENAMIENTO` y `DETALLE_SESION`).
+   - Es el **único propietario de la base de datos PostgreSQL (3FN)** y de las **18 entidades relacionales** del DER actualizado (`USUARIO`, `PERFIL_FISICO`, `OBJETIVO`, `MEDICION_ANTROPOMETRICA`, `REGISTRO_PROGRESO`, `LIMITACION`, `CONTRAINDICACION`, `EJERCICIO`, `RECOMENDACION_IA`, `ENTRENADOR`, `CONSENTIMIENTO_ENTRENADOR`, `RANKING_ENTRENADOR`, `CONSULTA_ASESORIA`, `PROGRAMA_ENTRENAMIENTO`, `SEMANA_PROGRAMA`, `SESION_ENTRENAMIENTO`, `DETALLE_SESION` y `NOTIFICACIONES`).
    - Ejecuta reglas deterministas de negocio, cruces de contraindicaciones (*allowlist*), postvalidación de respuestas IA, estados de aprobación humana (*Human-in-the-Loop*) y transacciones ACID.
 
 4. **Proveedor LLM externo y política de seguridad de IA en cuatro capas:**
