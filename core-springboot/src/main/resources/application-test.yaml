@@ -12,3 +12,7 @@ management:
   endpoint:
     health:
       show-details: always
+
+evolvia:
+  internal-api-key: evolvia-test-internal-key
+  refresh-token-expiration-days: 7
