@@ -1,9 +1,29 @@
-import { INestApplication } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
+import { Controller, Get, INestApplication, UseGuards } from '@nestjs/common';
+import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { createServer, Server } from 'http';
 import { AddressInfo } from 'net';
+import { JwtAuthGuard } from './jwt-auth.guard';
+import { Roles } from './roles.decorator';
+import { RolesGuard } from './roles.guard';
+
+@Controller('test-roles')
+class TestRolesController {
+  @Get('coach')
+  @Roles('ENTRENADOR')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  coach() {
+    return { ok: true };
+  }
+
+  @Get('admin')
+  @Roles('ADMIN')
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  admin() {
+    return { ok: true };
+  }
+}
 
 describe('HU-004 /api/v1/auth', () => {
   let app: INestApplication;
@@ -40,7 +60,11 @@ describe('HU-004 /api/v1/auth', () => {
       CORS_ORIGIN: 'http://localhost',
     });
     const { AppModule, setupApp } = await import('../../app.module');
-    const ref = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const ref = await Test.createTestingModule({
+      imports: [AppModule, JwtModule.register({ secret: 'secreto-de-prueba-de-32-caracteres!!' })],
+      controllers: [TestRolesController],
+      providers: [JwtAuthGuard, RolesGuard],
+    }).compile();
     app = ref.createNestApplication({ logger: false });
     setupApp(app);
     await app.listen(0);
@@ -161,5 +185,60 @@ describe('HU-004 /api/v1/auth', () => {
     const wrongText = JSON.stringify(await wrong.json());
     expect(wrongText).not.toContain('MENSAJE PRIVADO DEL CORE');
     expect(wrongText).not.toContain('stack');
+  });
+
+  const getRoleRoute = (path: string, token?: string, headers?: Record<string, string>) =>
+    fetch(`${(url.substring(0, url.lastIndexOf('/auth')))}/test-roles/${path}`, {
+      headers: {
+        ...(token && { authorization: `Bearer ${token}` }),
+        ...headers,
+      },
+    });
+
+  it('rechaza ATLETA en la ruta de ENTRENADOR', async () => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    const athlete = jwt.sign({ sub: 'u1', role: 'ATLETA' });
+    expect((await getRoleRoute('coach', athlete)).status).toBe(403);
+  });
+
+  it('permite ENTRENADOR en la ruta de ENTRENADOR', async () => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    const coach = jwt.sign({ sub: 'u1', role: 'ENTRENADOR' });
+    expect((await getRoleRoute('coach', coach)).status).toBe(200);
+  });
+
+  it('permite ADMIN en la ruta de ADMIN', async () => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    const admin = jwt.sign({ sub: 'u1', role: 'ADMIN' });
+    expect((await getRoleRoute('admin', admin)).status).toBe(200);
+  });
+
+  it.each(['ENTRENADOR', 'ATLETA'])('rechaza %s en la ruta de ADMIN', async (role) => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    const token = jwt.sign({ sub: 'u1', role });
+    expect((await getRoleRoute('admin', token)).status).toBe(403);
+  });
+
+  it('rechaza la ruta protegida sin token', async () => {
+    expect((await getRoleRoute('coach')).status).toBe(401);
+  });
+
+  it('rechaza token sin claim role', async () => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    expect((await getRoleRoute('coach', jwt.sign({ sub: 'u1' }))).status).toBe(403);
+  });
+
+  it('rechaza token de ADMIN firmado con otro secreto', async () => {
+    const wrongSecret = new JwtService({ secret: 'otro-secreto-de-prueba-32!!' })
+      .sign({ sub: 'u1', role: 'ADMIN' });
+    expect((await getRoleRoute('admin', wrongSecret)).status).toBe(401);
+  });
+
+  it('ignora una cabecera role ADMIN falsificada con token de ATLETA', async () => {
+    const jwt = new JwtService({ secret: 'secreto-de-prueba-de-32-caracteres!!' });
+    const athlete = jwt.sign({ sub: 'u1', role: 'ATLETA' });
+    const spoofed = await getRoleRoute('coach', athlete, { role: 'ADMIN' });
+    expect(spoofed.status).toBe(403);
+    expect(JSON.stringify(await spoofed.json())).not.toContain('ENTRENADOR');
   });
 });
