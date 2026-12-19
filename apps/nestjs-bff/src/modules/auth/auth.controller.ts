@@ -1,7 +1,7 @@
 import { Body, Controller, HttpCode, Post, Req, UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import { LoginDto, RefreshDto, RegisterDto } from './auth.dto';
+import { LoginDto, LogoutDto, RefreshDto, RegisterDto } from './auth.dto';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 
@@ -26,6 +26,7 @@ export class AuthController {
     return this.auth.login(dto);
   }
 
+  @Throttle(STRICT)
   @Post('refresh')
   @HttpCode(200)
   refresh(@Body() dto: RefreshDto) {
@@ -36,7 +37,7 @@ export class AuthController {
   @UseGuards(JwtAuthGuard)
   @Post('logout')
   @HttpCode(204)
-  logout(@Req() req: { user: { sub: string } }, @Body() dto: RefreshDto) {
+  logout(@Req() req: { user: { sub: string } }, @Body() dto: LogoutDto) {
     return this.auth.logout(req.user.sub, dto.refreshToken);
   }
 }

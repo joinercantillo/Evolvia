@@ -25,7 +25,8 @@ import { JwtAuthGuard } from './jwt-auth.guard';
         verifyOptions: { algorithms: ['HS256'] },
       }),
     }),
-    // shortcut: contador en memoria; usar almacenamiento compartido si hay más de una instancia.
+    // shortcut: contador en memoria; solo sirve correctamente con una instancia.
+    // Para varias instancias debe usarse almacenamiento compartido.
     ThrottlerModule.forRoot([{ limit: 20, ttl: 60_000 }]),
   ],
   controllers: [AuthController],

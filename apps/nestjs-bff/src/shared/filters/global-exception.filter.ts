@@ -10,7 +10,8 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     const known = exception instanceof HttpException;
     const status = known ? exception.getStatus() : 500;
     const body = known ? exception.getResponse() : 'Error interno';
-    const message = typeof body === 'string' ? body : (body as { message?: unknown }).message;
+    const exceptionMessage = typeof body === 'string' ? body : (body as { message?: unknown }).message;
+    const message = status === 429 ? 'Demasiadas solicitudes' : exceptionMessage;
 
     // Solo el nombre del error: el objeto de Axios incluye el cuerpo con la contraseña.
     if (!known) this.logger.error(`${req.correlationId} ${(exception as Error)?.name}`);
