@@ -1,5 +1,6 @@
 import { Controller, Get, INestApplication, UseGuards } from '@nestjs/common';
 import { JwtModule, JwtService } from '@nestjs/jwt';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import { createServer, Server } from 'http';
@@ -240,5 +241,35 @@ describe('HU-004 /api/v1/auth', () => {
     const spoofed = await getRoleRoute('coach', athlete, { role: 'ADMIN' });
     expect(spoofed.status).toBe(403);
     expect(JSON.stringify(await spoofed.json())).not.toContain('ENTRENADOR');
+  });
+
+  it('genera el documento OpenAPI de los endpoints auth', () => {
+    const options = new DocumentBuilder()
+      .setTitle('EVOLVIA BFF')
+      .setVersion('1')
+      .addBearerAuth(
+        { type: 'http', scheme: 'bearer', bearerFormat: 'JWT', name: 'Authorization', in: 'header' },
+        'bearer',
+      )
+      .build();
+    const document = SwaggerModule.createDocument(app, options);
+
+    expect(document.paths['/api/v1/auth/register']).toBeDefined();
+    expect(document.paths['/api/v1/auth/login']).toBeDefined();
+    expect(document.paths['/api/v1/auth/refresh']).toBeDefined();
+    expect(document.paths['/api/v1/auth/logout']).toBeDefined();
+
+    expect(document.components?.schemas?.RegisterResponseDto).toBeDefined();
+    expect(document.components?.schemas?.TokensResponseDto).toBeDefined();
+    expect(document.components?.schemas?.ErrorResponseDto).toBeDefined();
+
+    expect(Object.keys(document.paths['/api/v1/auth/register'].post?.responses ?? {}))
+      .toEqual(expect.arrayContaining(['201', '400', '409', '429', '502']));
+    expect(Object.keys(document.paths['/api/v1/auth/login'].post?.responses ?? {}))
+      .toEqual(expect.arrayContaining(['200', '400', '401', '429', '502']));
+    expect(Object.keys(document.paths['/api/v1/auth/refresh'].post?.responses ?? {}))
+      .toEqual(expect.arrayContaining(['200', '400', '401', '429', '502']));
+    expect(Object.keys(document.paths['/api/v1/auth/logout'].post?.responses ?? {}))
+      .toEqual(expect.arrayContaining(['204', '401', '502']));
   });
 });

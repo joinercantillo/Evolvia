@@ -57,3 +57,39 @@ export class LogoutDto extends RefreshDto {
   @IsString()
   userId?: string;
 }
+
+export class RegisterResponseDto {
+  @ApiProperty()
+  id!: string;
+}
+
+export class TokensResponseDto {
+  @ApiProperty()
+  accessToken!: string;
+
+  @ApiProperty({ enum: ['Bearer'], default: 'Bearer' })
+  tokenType!: 'Bearer';
+
+  @ApiProperty({ description: 'Duración del access token en segundos', example: 900 })
+  expiresIn!: number;
+
+  @ApiProperty()
+  refreshToken!: string;
+}
+
+export class ErrorResponseDto {
+  @ApiProperty()
+  statusCode!: number;
+
+  @ApiProperty()
+  message!: string;
+
+  @ApiProperty()
+  path!: string;
+
+  @ApiProperty()
+  correlationId!: string;
+
+  @ApiProperty()
+  timestamp!: string;
+}
