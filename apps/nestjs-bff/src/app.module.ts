@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { envConfig } from './config/env.config';
 import { envValidationSchema } from './config/env.config.schema';
 import { AuthModule } from './modules/auth/auth.module';
+import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { GlobalExceptionFilter } from './shared/filters/global-exception.filter';
 import { CorrelationIdInterceptor } from './shared/interceptors/correlation-id.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
@@ -16,6 +17,7 @@ import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
       validate: (env) => ({ ...env, ...envValidationSchema.parse(env) }),
     }),
     AuthModule,
+    AiAssistantModule,
   ],
 })
 export class AppModule {}
