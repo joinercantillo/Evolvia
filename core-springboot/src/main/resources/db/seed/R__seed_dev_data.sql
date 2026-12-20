@@ -4,10 +4,10 @@
 
 INSERT INTO usuario (id, nombre, email, password_hash, rol, activo, fecha_nacimiento, genero, fecha_registro)
 VALUES
-    (1, 'Atleta Demo', 'atleta.demo@evolvia.test', '$2a$10$demoHashAtleta000000000000000000000000000000000000000', 'ATLETA', TRUE, DATE '1998-05-14', 'M', DATE '2026-01-10'),
-    (2, 'Entrenador Demo', 'entrenador.demo@evolvia.test', '$2a$10$demoHashEntrenador00000000000000000000000000000000000', 'ENTRENADOR', TRUE, DATE '1991-09-22', 'F', DATE '2026-01-05'),
-    (3, 'Admin Demo', 'admin.demo@evolvia.test', '$2a$10$demoHashAdmin0000000000000000000000000000000000000000', 'ADMIN', TRUE, DATE '1989-03-01', 'NB', DATE '2026-01-01')
-ON CONFLICT DO NOTHING;
+    (1, 'Atleta Demo', 'atleta.demo@evolvia.test', '$2a$12$R96.u3NnwORzAnsqvuKnBeuxX15OZZzOdo.UP3r.52lW8dgveyTmC', 'ATLETA', TRUE, DATE '1998-05-14', 'M', DATE '2026-01-10'),
+    (2, 'Entrenador Demo', 'entrenador.demo@evolvia.test', '$2a$12$yvPw/g8PqJgrGctNBma0DumHZAY4a6Y4ABipu9H/GZTUmwBbSSfTG', 'ENTRENADOR', TRUE, DATE '1991-09-22', 'F', DATE '2026-01-05'),
+    (3, 'Admin Demo', 'admin.demo@evolvia.test', '$2a$12$8VT/kjjfYELXMIPcFEio.eOMglnDGnhZsg4LnlN7KPUQENwnuMKMC', 'ADMIN', TRUE, DATE '1989-03-01', 'NB', DATE '2026-01-01')
+ON CONFLICT (id) DO UPDATE SET password_hash = EXCLUDED.password_hash;
 
 INSERT INTO perfil_fisico (id, usuario_id, estatura_cm, peso_kg, nivel_actividad, condiciones_medicas)
 VALUES

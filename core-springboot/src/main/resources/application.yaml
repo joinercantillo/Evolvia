@@ -17,6 +17,10 @@ spring:
     locations: classpath:db/migration
     validate-on-migrate: true
 
+evolvia:
+  internal-api-key: ${CORE_INTERNAL_API_KEY}
+  refresh-token-expiration-days: ${REFRESH_TOKEN_EXPIRATION_DAYS:7}
+
 server:
   port: ${CORE_PORT:8081}
 
