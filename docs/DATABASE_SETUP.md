@@ -66,6 +66,12 @@ Las pruebas verifican:
 - Restricciones de integridad (PK, FK, UK, CHECK y cardinalidades).
 - Endpoints `/actuator/health` y `/actuator/health/readiness` con comprobación real de PostgreSQL.
 
+### Credenciales de desarrollo del seed
+
+Los usuarios incluidos en `R__seed_dev_data.sql` comparten la contraseña de
+desarrollo `Evolvia#Dev2026`. El seed solo se carga en los perfiles `dev` y
+`test`.
+
 ## 6. Backup y restauración local
 Con el contenedor `postgres` en ejecución desde la raíz del repositorio:
 
