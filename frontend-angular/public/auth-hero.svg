@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 1600" role="img" aria-label="Fondo fitness abstracto EvolvIA">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#141923"/>
+      <stop offset=".55" stop-color="#090c12"/>
+      <stop offset="1" stop-color="#1b2512"/>
+    </linearGradient>
+    <radialGradient id="glow" cx=".72" cy=".38" r=".5">
+      <stop offset="0" stop-color="#c8f526" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#c8f526" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="1600" fill="url(#bg)"/>
+  <rect width="1200" height="1600" fill="url(#glow)"/>
+  <g fill="none" stroke="#c8f526" stroke-opacity=".13">
+    <circle cx="780" cy="560" r="330" stroke-width="2"/>
+    <circle cx="780" cy="560" r="250" stroke-width="2"/>
+    <circle cx="780" cy="560" r="170" stroke-width="2"/>
+  </g>
+  <g fill="#c8f526" fill-opacity=".08">
+    <rect x="110" y="1050" width="980" height="18" rx="9" transform="rotate(-18 110 1050)"/>
+    <rect x="110" y="1120" width="780" height="18" rx="9" transform="rotate(-18 110 1120)"/>
+  </g>
+</svg>

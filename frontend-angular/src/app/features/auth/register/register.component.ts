@@ -47,6 +47,10 @@ export class RegisterComponent {
     this.showConfirmPassword.update((visible) => !visible);
   }
 
+  setRole(role: AuthRole): void {
+    this.form.controls.role.setValue(role);
+  }
+
   submit(): void {
     this.errorMessage.set(null);
     this.successMessage.set(null);
