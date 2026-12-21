@@ -3,7 +3,7 @@
 - **Estado:** Aceptado
 - **Fecha:** 2026-12-19
 - **Historia relacionada:** `HU-004`
-- **Responsables:** Equipo EVOLVIA
+- **Responsables:** Equipo EvolvIA
 
 ## Contexto
 

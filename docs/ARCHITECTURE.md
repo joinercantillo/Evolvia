@@ -1,8 +1,8 @@
-# EVOLVIA — Arquitectura técnica oficial
+# EvolvIA — Arquitectura técnica oficial
 
 ## 1. Propósito y clasificación
 
-EVOLVIA utiliza una **Arquitectura Distribuida en Capas con patrón BFF (Backend For Frontend) y Core Hexagonal**.
+EvolvIA utiliza una **Arquitectura Distribuida en Capas con patrón BFF (Backend For Frontend) y Core Hexagonal**.
 
 - Macroarquitectura: sistema distribuido con tres nodos desplegados independientemente: Angular SPA, NestJS BFF/orquestador y Spring Boot Core.
 - Core Java: una sola unidad transaccional modular, organizada con arquitectura hexagonal (puertos y adaptadores). No se divide el Core en microservicios independientes para el MVP.
@@ -17,7 +17,7 @@ EVOLVIA utiliza una **Arquitectura Distribuida en Capas con patrón BFF (Backend
 flowchart LR
   ATH["Atleta"]
   TRN["Entrenador certificado"]
-  SYS["Plataforma EVOLVIA\nAngular SPA + NestJS BFF + Spring Boot Core"]
+  SYS["Plataforma EvolvIA\nAngular SPA + NestJS BFF + Spring Boot Core"]
   LLM["Proveedor LLM externo\nGemini / OpenAI"]
 
   ATH <-->|"HTTPS REST / WSS"| SYS

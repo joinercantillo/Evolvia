@@ -3,11 +3,11 @@
 - **Estado:** Aceptado (pendiente de revisión formal del equipo completo en PR de `HU-001`)
 - **Fecha:** 2026-12-16
 - **Historia relacionada:** `HU-001` (Issue #1)
-- **Responsables:** Equipo EVOLVIA (2 Frontend Angular, 2 Core Spring Boot, 2 BFF & IA NestJS)
+- **Responsables:** Equipo EvolvIA (2 Frontend Angular, 2 Core Spring Boot, 2 BFF & IA NestJS)
 
 ## Contexto
 
-EVOLVIA es una plataforma web de entrenamiento físico y transformación corporal personalizada con IA que combina:
+EvolvIA es una plataforma web de entrenamiento físico y transformación corporal personalizada con IA que combina:
 - Experiencia interactiva para Atletas y Entrenadores (formularios reactivos, sesiones guiadas, gráficas antropométricas y alertas en tiempo real).
 - Reglas de negocio transaccionales y de seguridad física críticas (lesiones, limitaciones, contraindicaciones y validación humana por entrenador certificado).
 - Integración con un proveedor de modelos de lenguaje (LLM) para extracción estructurada, recomendación y adaptación de rutinas.
