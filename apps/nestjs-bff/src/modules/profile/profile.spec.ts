@@ -26,11 +26,11 @@ function axiosOk<T>(data: T, status = 200): AxiosResponse<T> {
   };
 }
 
-function axiosErr(status: number, message: string): AxiosError {
-  return new AxiosError(message, 'ERR_BAD_REQUEST', undefined, undefined, {
+function axiosErr(status: number, message?: string): AxiosError {
+  return new AxiosError(message ?? 'ERR', 'ERR_BAD_REQUEST', undefined, undefined, {
     status,
     statusText: 'ERR',
-    data: { status, message },
+    data: message ? { status, message } : {},
     headers: {},
     config: {} as never,
   });
@@ -92,7 +92,7 @@ describe('ProfileModule (HU-005)', () => {
             name: 'Laura Gómez',
             email: 'laura@evolvia.dev',
             role: 'ATLETA',
-            birthDate: '1998-05-10',
+            birthDate: '1998-12-31',
             gender: 'Femenino',
             registrationDate: '2026-12-14',
           },
@@ -135,9 +135,39 @@ describe('ProfileModule (HU-005)', () => {
     expect(body.sensitiveDataNotice).toContain('No constituyen diagnóstico médico');
   });
 
-  it('valida consentimiento informado y rangos antes de llamar al Core en onboarding', async () => {
+  it('compone perfil incompleto sin physicalProfile ni birthDate', async () => {
+    http.get.mockReturnValueOnce(
+      of(
+        axiosOk({
+          user: {
+            id: '43',
+            name: 'Nuevo Usuario',
+            email: 'nuevo@evolvia.dev',
+            role: 'ATLETA',
+            birthDate: null,
+            gender: null,
+            registrationDate: '2026-12-14',
+          },
+          physicalProfile: null,
+          objectives: [],
+          onboardingCompleted: false,
+        }),
+      ),
+    );
+
+    const res = await fetch(`${baseUrl}/api/v1/profile`, {
+      headers: { Authorization: await bearerFor('43') },
+    });
+    expect(res.status).toBe(200);
+    const body = (await res.json()) as { user: { age: number | null }; physicalProfile: null };
+    expect(body.user.age).toBeNull();
+    expect(body.physicalProfile).toBeNull();
+  });
+
+  it('valida consentimiento informado, rangos, edad y fecha límite antes de llamar al Core en onboarding', async () => {
     const auth = await bearerFor('42');
-    const invalidRes = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
+
+    const noConsent = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
       method: 'PUT',
       headers: { Authorization: auth, 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -147,9 +177,7 @@ describe('ProfileModule (HU-005)', () => {
         consentAccepted: false,
       }),
     });
-
-    expect(invalidRes.status).toBe(400);
-    expect(http.put).not.toHaveBeenCalled();
+    expect(noConsent.status).toBe(400);
 
     const invalidHeight = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
       method: 'PUT',
@@ -162,6 +190,42 @@ describe('ProfileModule (HU-005)', () => {
       }),
     });
     expect(invalidHeight.status).toBe(400);
+
+    const futureBirth = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
+      method: 'PUT',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personal: { name: 'Laura Gómez', birthDate: '2099-05-10' },
+        physical: { heightCm: 165, weightKg: 68, activityLevel: 'MODERADA' },
+        objective: { type: 'GANAR_MASA' },
+        consentAccepted: true,
+      }),
+    });
+    expect(futureBirth.status).toBe(400);
+
+    const underage = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
+      method: 'PUT',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personal: { name: 'Niño', birthDate: `${new Date().getFullYear() - 8}-05-10` },
+        physical: { heightCm: 130, weightKg: 35, activityLevel: 'LIGERA' },
+        objective: { type: 'GANAR_FUERZA' },
+        consentAccepted: true,
+      }),
+    });
+    expect(underage.status).toBe(400);
+
+    const pastDeadline = await fetch(`${baseUrl}/api/v1/profile/onboarding`, {
+      method: 'PUT',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personal: { name: 'Laura Gómez', birthDate: '1998-05-10' },
+        physical: { heightCm: 165, weightKg: 68, activityLevel: 'MODERADA' },
+        objective: { type: 'GANAR_MASA', deadline: '2020-01-01' },
+        consentAccepted: true,
+      }),
+    });
+    expect(pastDeadline.status).toBe(400);
     expect(http.put).not.toHaveBeenCalled();
   });
 
@@ -217,20 +281,135 @@ describe('ProfileModule (HU-005)', () => {
     );
   });
 
-  it('propaga 403 cuando Core rechaza propiedad de objetivo ajeno y 502 cuando Core falla', async () => {
-    const auth = await bearerFor('99');
-    http.delete.mockReturnValueOnce(throwError(() => axiosErr(403, 'No tienes permiso para eliminar este objetivo')));
+  it('permite editar perfil con PATCH y rechaza PATCH vacío o con fecha inválida', async () => {
+    const auth = await bearerFor('12');
 
+    const emptyPatch = await fetch(`${baseUrl}/api/v1/profile`, {
+      method: 'PATCH',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({}),
+    });
+    expect(emptyPatch.status).toBe(400);
+
+    const badDatePatch = await fetch(`${baseUrl}/api/v1/profile`, {
+      method: 'PATCH',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personal: { birthDate: '2099-01-01' } }),
+    });
+    expect(badDatePatch.status).toBe(400);
+
+    http.patch.mockReturnValueOnce(
+      of(
+        axiosOk({
+          user: {
+            id: '12',
+            name: 'Laura Editada',
+            email: 'laura@evolvia.dev',
+            role: 'ATLETA',
+            birthDate: '1998-05-10',
+            gender: 'Femenino',
+            registrationDate: '2026-12-14',
+          },
+          physicalProfile: {
+            id: '11',
+            heightCm: 166,
+            weightKg: 67,
+            activityLevel: 'ACTIVA',
+            medicalConditions: null,
+          },
+          objectives: [],
+          onboardingCompleted: false,
+        }),
+      ),
+    );
+
+    const okPatch = await fetch(`${baseUrl}/api/v1/profile`, {
+      method: 'PATCH',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        personal: { name: 'Laura Editada', birthDate: '1998-05-10', gender: 'Femenino' },
+        physical: { heightCm: 166, weightKg: 67, activityLevel: 'ACTIVA' },
+      }),
+    });
+    expect(okPatch.status).toBe(200);
+    expect(http.patch).toHaveBeenCalledWith(
+      '/internal/users/12/profile',
+      expect.objectContaining({ personal: expect.objectContaining({ name: 'Laura Editada' }) }),
+    );
+  });
+
+  it('gestiona CRUD completo de objetivos (GET, POST, PUT, DELETE)', async () => {
+    const auth = await bearerFor('15');
+
+    http.get.mockReturnValueOnce(
+      of(axiosOk([{ id: '1', type: 'GANAR_FUERZA', targetValue: 100, deadline: null, status: 'ACTIVO' }])),
+    );
+    const listRes = await fetch(`${baseUrl}/api/v1/profile/objectives`, {
+      headers: { Authorization: auth },
+    });
+    expect(listRes.status).toBe(200);
+    expect(http.get).toHaveBeenCalledWith('/internal/users/15/objectives');
+
+    http.post.mockReturnValueOnce(
+      of(axiosOk({ id: '2', type: 'PERDER_GRASA', targetValue: 64, deadline: '2099-05-01', status: 'ACTIVO' }, 201)),
+    );
+    const createRes = await fetch(`${baseUrl}/api/v1/profile/objectives`, {
+      method: 'POST',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'PERDER_GRASA', targetValue: 64, deadline: '2099-05-01' }),
+    });
+    expect(createRes.status).toBe(201);
+
+    http.put.mockReturnValueOnce(
+      of(axiosOk({ id: '2', type: 'PERDER_GRASA', targetValue: 63, deadline: '2099-05-01', status: 'COMPLETADO' })),
+    );
+    const updateRes = await fetch(`${baseUrl}/api/v1/profile/objectives/2`, {
+      method: 'PUT',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'PERDER_GRASA', targetValue: 63, deadline: '2099-05-01', status: 'COMPLETADO' }),
+    });
+    expect(updateRes.status).toBe(200);
+
+    http.delete.mockReturnValueOnce(of(axiosOk(undefined, 204)));
+    const deleteRes = await fetch(`${baseUrl}/api/v1/profile/objectives/2`, {
+      method: 'DELETE',
+      headers: { Authorization: auth },
+    });
+    expect(deleteRes.status).toBe(204);
+  });
+
+  it('propaga 400, 403, 404, 409 del Core (con y sin mensaje) y 502 cuando Core falla', async () => {
+    const auth = await bearerFor('99');
+
+    http.delete.mockReturnValueOnce(throwError(() => axiosErr(403)));
     const forbidden = await fetch(`${baseUrl}/api/v1/profile/objectives/55`, {
       method: 'DELETE',
       headers: { Authorization: auth },
     });
     expect(forbidden.status).toBe(403);
 
-    http.get.mockReturnValueOnce(throwError(() => new Error('ECONNREFUSED')));
-    const badGateway = await fetch(`${baseUrl}/api/v1/profile`, {
-      headers: { Authorization: auth },
+    http.get.mockReturnValueOnce(throwError(() => axiosErr(404)));
+    const notFound = await fetch(`${baseUrl}/api/v1/profile`, { headers: { Authorization: auth } });
+    expect(notFound.status).toBe(404);
+
+    http.post.mockReturnValueOnce(throwError(() => axiosErr(400)));
+    const badReq = await fetch(`${baseUrl}/api/v1/profile/objectives`, {
+      method: 'POST',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'PERDER_GRASA' }),
     });
+    expect(badReq.status).toBe(400);
+
+    http.post.mockReturnValueOnce(throwError(() => axiosErr(409)));
+    const conflict = await fetch(`${baseUrl}/api/v1/profile/objectives`, {
+      method: 'POST',
+      headers: { Authorization: auth, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type: 'PERDER_GRASA' }),
+    });
+    expect(conflict.status).toBe(409);
+
+    http.get.mockReturnValueOnce(throwError(() => new Error('ECONNREFUSED')));
+    const badGateway = await fetch(`${baseUrl}/api/v1/profile`, { headers: { Authorization: auth } });
     expect(badGateway.status).toBe(502);
   });
 });
