@@ -1,4 +1,4 @@
-# EVOLVIA
+# EvolvIA
 
 Plataforma web de entrenamiento físico y transformación corporal personalizada con IA. Integra registro de perfil, antropometría, objetivos, limitaciones, rutinas, seguimiento de sesiones, asesoría de entrenador y adaptación según el rendimiento diario.
 
@@ -6,7 +6,7 @@ Plataforma web de entrenamiento físico y transformación corporal personalizada
 
 ## Arquitectura oficial
 
-EVOLVIA adopta una **Arquitectura Distribuida en Capas con patrón BFF (NestJS) y Core Hexagonal (Spring Boot)**. A nivel global hay tres nodos desplegables: Angular SPA, NestJS BFF/orquestador y Spring Boot Core. El Core Java se despliega como una unidad transaccional modular, no como múltiples microservicios.
+EvolvIA adopta una **Arquitectura Distribuida en Capas con patrón BFF (NestJS) y Core Hexagonal (Spring Boot)**. A nivel global hay tres nodos desplegables: Angular SPA, NestJS BFF/orquestador y Spring Boot Core. El Core Java se despliega como una unidad transaccional modular, no como múltiples microservicios.
 
 | Componente | Tecnología | Responsabilidad |
 |---|---|---|

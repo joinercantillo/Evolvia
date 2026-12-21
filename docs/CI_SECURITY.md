@@ -1,4 +1,4 @@
-# CI, seguridad y flujo Git de EVOLVIA
+# CI, seguridad y flujo Git de EvolvIA
 
 ## Objetivo
 Base de integración continua y seguridad correspondiente exclusivamente a HU-002. No implementa lógica funcional de Angular, NestJS ni Spring Boot.

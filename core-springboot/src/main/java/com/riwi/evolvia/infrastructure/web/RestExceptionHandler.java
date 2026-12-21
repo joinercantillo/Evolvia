@@ -3,6 +3,8 @@ package com.riwi.evolvia.infrastructure.web;
 import com.riwi.evolvia.application.service.AuthExceptions.BadRequestException;
 import com.riwi.evolvia.application.service.AuthExceptions.ConflictException;
 import com.riwi.evolvia.application.service.AuthExceptions.UnauthorizedException;
+import com.riwi.evolvia.application.service.ProfileExceptions.ForbiddenException;
+import com.riwi.evolvia.application.service.ProfileExceptions.NotFoundException;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -36,6 +38,16 @@ public class RestExceptionHandler {
 	@ExceptionHandler(UnauthorizedException.class)
 	public ResponseEntity<Map<String, Object>> unauthorized(UnauthorizedException exception) {
 		return response(HttpStatus.UNAUTHORIZED, exception.getMessage());
+	}
+
+	@ExceptionHandler(ForbiddenException.class)
+	public ResponseEntity<Map<String, Object>> forbidden(ForbiddenException exception) {
+		return response(HttpStatus.FORBIDDEN, exception.getMessage());
+	}
+
+	@ExceptionHandler(NotFoundException.class)
+	public ResponseEntity<Map<String, Object>> notFound(NotFoundException exception) {
+		return response(HttpStatus.NOT_FOUND, exception.getMessage());
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)

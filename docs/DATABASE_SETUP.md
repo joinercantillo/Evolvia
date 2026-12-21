@@ -1,4 +1,4 @@
-# EVOLVIA — Configuración de PostgreSQL único, migraciones y entorno local (`HU-003`)
+# EvolvIA — Configuración de PostgreSQL único, migraciones y entorno local (`HU-003`)
 
 ## Regla de arquitectura (Single Source of Truth)
 - **PostgreSQL** es la única base de datos relacional del sistema (normalizada a 3FN).
