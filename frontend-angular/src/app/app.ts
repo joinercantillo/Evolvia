@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { ProfileApiService } from './core/services/profile-api.service';
+import { AuthApiService } from './core/services/auth-api.service';
 
 @Component({
   imports: [RouterOutlet, RouterLink, RouterLinkActive],
@@ -10,6 +11,8 @@ import { ProfileApiService } from './core/services/profile-api.service';
 })
 export class App {
   private readonly profileApi = inject(ProfileApiService);
+  readonly authApiService = inject(AuthApiService);
+  private readonly router = inject(Router);
 
   readonly profile = this.profileApi.profileState;
   readonly displayName = computed(() => this.profile()?.user.name || 'Atleta EVOLVIA');
@@ -23,4 +26,14 @@ export class App {
     { path: '/perfil', label: 'Mi Perfil Físico y Salud', icon: 'person' },
     { path: '/objetivos', label: 'Mis Objetivos', icon: 'track_changes' },
   ] as const;
+
+  logout(): void {
+    this.authApiService.logout().subscribe({
+      next: () => void this.router.navigate(['/login']),
+      error: () => {
+        this.authApiService.clearSession();
+        void this.router.navigate(['/login']);
+      },
+    });
+  }
 }
