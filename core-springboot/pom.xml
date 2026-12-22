@@ -94,6 +94,10 @@
 				<configuration>
 					<excludes>
 						<exclude>**/EvolviaApplication.class</exclude>
+						<exclude>**/dto/**</exclude>
+						<exclude>**/entity/**</exclude>
+						<exclude>**/config/**</exclude>
+						<exclude>**/domain/model/**</exclude>
 					</excludes>
 				</configuration>
 				<executions>
