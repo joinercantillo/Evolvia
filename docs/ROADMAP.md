@@ -1,4 +1,4 @@
-# Roadmap de EVOLVIA
+# Roadmap de EvolvIA
 
 ## Horizonte
 - Equipo: 6 integrantes.

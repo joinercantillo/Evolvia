@@ -32,7 +32,9 @@ public class UserRepositoryAdapter implements UserRepositoryPort {
 
 	@Override
 	public User save(User user) {
-		UsuarioEntity entity = new UsuarioEntity();
+		UsuarioEntity entity = user.id() != null
+				? repository.findById(user.id()).orElseGet(UsuarioEntity::new)
+				: new UsuarioEntity();
 		entity.setName(user.name());
 		entity.setEmail(user.email());
 		entity.setPasswordHash(user.passwordHash());
