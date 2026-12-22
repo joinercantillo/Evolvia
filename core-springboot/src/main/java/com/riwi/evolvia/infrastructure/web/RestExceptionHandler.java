@@ -3,6 +3,7 @@ package com.riwi.evolvia.infrastructure.web;
 import com.riwi.evolvia.application.service.AuthExceptions.BadRequestException;
 import com.riwi.evolvia.application.service.AuthExceptions.ConflictException;
 import com.riwi.evolvia.application.service.AuthExceptions.UnauthorizedException;
+import com.riwi.evolvia.application.service.DomainExceptions;
 import java.time.Instant;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -15,8 +16,10 @@ import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @RestControllerAdvice
@@ -38,8 +41,32 @@ public class RestExceptionHandler {
 		return response(HttpStatus.UNAUTHORIZED, exception.getMessage());
 	}
 
-	@ExceptionHandler(MethodArgumentNotValidException.class)
-	public ResponseEntity<Map<String, Object>> validation(MethodArgumentNotValidException exception) {
+	@ExceptionHandler(DomainExceptions.BadRequestException.class)
+	public ResponseEntity<Map<String, Object>> domainBadRequest(DomainExceptions.BadRequestException exception) {
+		return response(HttpStatus.BAD_REQUEST, exception.getMessage());
+	}
+
+	@ExceptionHandler(DomainExceptions.ForbiddenException.class)
+	public ResponseEntity<Map<String, Object>> domainForbidden(DomainExceptions.ForbiddenException exception) {
+		return response(HttpStatus.FORBIDDEN, exception.getMessage());
+	}
+
+	@ExceptionHandler(DomainExceptions.NotFoundException.class)
+	public ResponseEntity<Map<String, Object>> domainNotFound(DomainExceptions.NotFoundException exception) {
+		return response(HttpStatus.NOT_FOUND, exception.getMessage());
+	}
+
+	@ExceptionHandler(DomainExceptions.ConflictException.class)
+	public ResponseEntity<Map<String, Object>> domainConflict(DomainExceptions.ConflictException exception) {
+		return response(HttpStatus.CONFLICT, exception.getMessage());
+	}
+
+	@ExceptionHandler({
+			MethodArgumentNotValidException.class,
+			MissingRequestHeaderException.class,
+			MethodArgumentTypeMismatchException.class
+	})
+	public ResponseEntity<Map<String, Object>> validation(Exception exception) {
 		return response(HttpStatus.BAD_REQUEST, "Solicitud inválida");
 	}
 
