@@ -27,6 +27,7 @@ export class App {
     { path: '/onboarding', label: 'Onboarding inicial', icon: 'auto_fix_high' },
     { path: '/perfil', label: 'Mi Perfil Físico y Salud', icon: 'person' },
     { path: '/objetivos', label: 'Mis Objetivos', icon: 'track_changes' },
+    { path: '/privacidad', label: 'Privacidad y Datos', icon: 'shield_lock' },
   ] as const;
 
   constructor() {
