@@ -2,8 +2,8 @@ import { INestApplication } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { Test } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
-import { AxiosResponse } from 'axios';
-import { of } from 'rxjs';
+import { AxiosError, AxiosResponse } from 'axios';
+import { of, throwError } from 'rxjs';
 
 const ENV = {
   PORT: '3000',
@@ -18,6 +18,16 @@ const ENV = {
 
 function axiosOk<T>(data: T): AxiosResponse<T> {
   return { data, status: 200, statusText: 'OK', headers: {}, config: {} as never };
+}
+
+function axiosErr(status: number, data: unknown): AxiosError {
+  return new AxiosError('Core error', 'ERR_BAD_REQUEST', undefined, undefined, {
+    status,
+    statusText: 'ERR',
+    data,
+    headers: {},
+    config: {} as never,
+  });
 }
 
 describe('PrivacyModule (HU-019)', () => {
@@ -100,5 +110,101 @@ describe('PrivacyModule (HU-019)', () => {
         },
       },
     );
+  });
+
+  it('registra, revoca y consulta consentimientos generales', async () => {
+    http.post
+      .mockReturnValueOnce(of(axiosOk({ id: '1', scope: 'DATOS_SENSIBLES', status: 'ACEPTADO' })))
+      .mockReturnValueOnce(of(axiosOk({ id: '1', scope: 'DATOS_SENSIBLES', status: 'REVOCADO' })));
+    const token = await bearerFor('42', 'ATLETA');
+
+    const createResponse = await fetch(`${baseUrl}/api/v1/privacy/consents`, {
+      method: 'POST',
+      headers: { authorization: token, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        version: '1.0',
+        scope: 'DATOS_SENSIBLES',
+        status: 'ACEPTADO',
+        effectiveDate: '2026-12-22',
+      }),
+    });
+    expect(createResponse.status).toBe(201);
+
+    const revokeResponse = await fetch(`${baseUrl}/api/v1/privacy/consents/1/revoke`, {
+      method: 'POST',
+      headers: { authorization: token, 'content-type': 'application/json' },
+      body: JSON.stringify({ effectiveDate: '2026-12-23' }),
+    });
+    expect(revokeResponse.status).toBe(201);
+  });
+
+  it('consulta y registra el consentimiento independiente de entrenador', async () => {
+    http.get.mockReturnValueOnce(of(axiosOk({ entrenador_id: '10', estado_revision: 'PENDIENTE' })));
+    http.put.mockReturnValueOnce(of(axiosOk({ entrenador_id: '10', estado_revision: 'PENDIENTE' })));
+    const token = await bearerFor('10', 'ENTRENADOR');
+
+    const getResponse = await fetch(`${baseUrl}/api/v1/privacy/trainer-consent`, {
+      headers: { authorization: token },
+    });
+    expect(getResponse.status).toBe(200);
+
+    const putResponse = await fetch(`${baseUrl}/api/v1/privacy/trainer-consent`, {
+      method: 'PUT',
+      headers: { authorization: token, 'content-type': 'application/json' },
+      body: JSON.stringify({
+        acepta_tratamiento_datos: true,
+        fecha_consentimiento: '2026-12-22',
+      }),
+    });
+    expect(putResponse.status).toBe(200);
+  });
+
+  it('exporta datos y gestiona solicitudes de eliminación', async () => {
+    http.get
+      .mockReturnValueOnce(of(axiosOk({ userId: '42', profile: {}, objectives: [] })))
+      .mockReturnValueOnce(of(axiosOk([{ id: '1', status: 'PENDIENTE' }])));
+    http.post.mockReturnValueOnce(of(axiosOk({ id: '1', status: 'PENDIENTE' })));
+    const token = await bearerFor('42', 'ATLETA');
+
+    const exportResponse = await fetch(`${baseUrl}/api/v1/privacy/export`, {
+      headers: { authorization: token },
+    });
+    expect(exportResponse.status).toBe(200);
+
+    const createResponse = await fetch(`${baseUrl}/api/v1/privacy/deletion-requests`, {
+      method: 'POST',
+      headers: { authorization: token, 'content-type': 'application/json' },
+      body: JSON.stringify({ reason: 'Eliminar mis datos' }),
+    });
+    expect(createResponse.status).toBe(201);
+
+    const listResponse = await fetch(`${baseUrl}/api/v1/privacy/deletion-requests`, {
+      headers: { authorization: token },
+    });
+    expect(listResponse.status).toBe(200);
+  });
+
+  it('propaga errores conocidos de Core', async () => {
+    http.get.mockReturnValueOnce(throwError(() => axiosErr(404, { message: 'Consentimiento no encontrado' })));
+    const response = await fetch(`${baseUrl}/api/v1/privacy/consents`, {
+      headers: { authorization: await bearerFor('42', 'ATLETA') },
+    });
+    expect(response.status).toBe(404);
+  });
+
+  it('convierte errores de Core sin mensaje y fallos de red', async () => {
+    http.get
+      .mockReturnValueOnce(throwError(() => axiosErr(400, null)))
+      .mockReturnValueOnce(throwError(() => new Error('network')));
+
+    const first = await fetch(`${baseUrl}/api/v1/privacy/consents`, {
+      headers: { authorization: await bearerFor('42', 'ATLETA') },
+    });
+    expect(first.status).toBe(400);
+
+    const second = await fetch(`${baseUrl}/api/v1/privacy/consents`, {
+      headers: { authorization: await bearerFor('42', 'ATLETA') },
+    });
+    expect(second.status).toBe(502);
   });
 });
