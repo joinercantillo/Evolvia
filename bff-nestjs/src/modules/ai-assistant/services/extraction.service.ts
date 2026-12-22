@@ -187,7 +187,6 @@ Reglas de extraccion:
 Esquema de salida (version ${AI_ASSISTANT_SCHEMA_VERSION}):
 {
   "schemaVersion": "${AI_ASSISTANT_SCHEMA_VERSION}",
-  "conversationId": "${params.conversationId}",
   "proposals": [
     {
       "proposalId": "uuid",

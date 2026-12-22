@@ -6,6 +6,7 @@ import { AuthModule } from './modules/auth/auth.module';
 import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { LimitationsModule } from './modules/limitations/limitations.module';
 import { ProfileModule } from './modules/profile/profile.module';
+import { PrivacyModule } from './modules/privacy/privacy.module';
 import { GlobalExceptionFilter } from './shared/filters/global-exception.filter';
 import { CorrelationIdInterceptor } from './shared/interceptors/correlation-id.interceptor';
 import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
@@ -22,6 +23,7 @@ import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
     AiAssistantModule,
     LimitationsModule,
     ProfileModule,
+    PrivacyModule,
   ],
 })
 export class AppModule {}

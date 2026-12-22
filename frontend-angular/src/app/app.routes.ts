@@ -5,6 +5,7 @@ import { ProfileEditComponent } from './features/profile/profile-edit/profile-ed
 import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
 import { authGuard } from './core/guards/auth.guard';
+import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, title: 'EvolvIA - Iniciar sesión' },
@@ -26,6 +27,12 @@ export const routes: Routes = [
     path: 'objetivos',
     component: ObjectivesPageComponent,
     title: 'EvolvIA — Mis Objetivos',
+    canActivate: [authGuard],
+  },
+  {
+    path: 'privacidad',
+    component: PrivacyPageComponent,
+    title: 'EvolvIA — Privacidad y Datos',
     canActivate: [authGuard],
   },
   { path: '**', redirectTo: 'login' },

@@ -1,0 +1,96 @@
+<div class="mx-auto max-w-5xl space-y-6">
+  <header>
+    <h1 class="text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">Privacidad y Datos</h1>
+    <p class="mt-1 text-sm text-on-surface-variant">Controla tus consentimientos, exportación y solicitudes de eliminación.</p>
+  </header>
+
+  @if (success()) {
+    <div role="status" class="rounded-2xl border border-primary/40 bg-primary-container px-4 py-3 text-sm text-on-surface">{{ success() }}</div>
+  }
+  @if (error()) {
+    <div role="alert" class="rounded-2xl border border-error/45 bg-error-container px-4 py-3 text-sm text-on-error-container">{{ error() }}</div>
+  }
+
+  <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+    <h2 class="text-base font-bold text-on-surface">Aviso de privacidad y consentimientos</h2>
+    <p class="mt-2 text-xs text-on-surface-variant">
+      Solo enviamos datos al proveedor externo de IA cuando el alcance IA_EXTERNA está aceptado y la función solicitada requiere procesamiento externo.
+    </p>
+    <div class="mt-4 grid gap-3">
+      @for (scope of scopes; track scope) {
+        @let consent = consentFor(scope);
+        <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p class="text-sm font-semibold text-on-surface">{{ scope }}</p>
+            <p class="mt-1 text-xs text-on-surface-variant">
+              Estado: {{ consent?.status ?? 'SIN REGISTRO' }}
+              @if (consent) { · Versión {{ consent.version }} · {{ consent.effectiveDate }} }
+            </p>
+          </div>
+          @if (consent?.status !== 'ACEPTADO') {
+            <button type="button" (click)="setConsent(scope, true)" class="rounded-xl bg-primary px-4 py-2 text-xs font-bold text-on-primary">Aceptar</button>
+          } @else {
+            <button type="button" (click)="revokeConsent(consent)" class="rounded-xl border border-error/45 px-4 py-2 text-xs font-bold text-error">Revocar</button>
+          }
+        </div>
+      }
+    </div>
+  </section>
+
+  @if (isTrainer) {
+    <section class="rounded-2xl border border-primary/35 bg-surface-container-low p-5">
+      <h2 class="text-base font-bold text-on-surface">Consentimiento de entrenador</h2>
+      <p class="mt-1 text-xs text-on-surface-variant">Este consentimiento es independiente de los consentimientos generales del usuario.</p>
+      <div class="mt-4 grid gap-4 sm:grid-cols-2">
+        <label class="flex items-center gap-3 text-sm text-on-surface">
+          <input type="checkbox" [(ngModel)]="trainerAccepts" class="accent-primary" />
+          Acepto el tratamiento de datos
+        </label>
+        <input [(ngModel)]="trainerCertificateUrl" type="url" placeholder="https://.../certificado.pdf"
+          class="rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface" />
+      </div>
+      @if (trainerConsent()) {
+        <p class="mt-3 text-xs text-on-surface-variant">
+          Estado: {{ trainerConsent()?.estado_revision }}
+          @if (trainerConsent()?.revision?.fecha_revision) { · Revisado: {{ trainerConsent()?.revision?.fecha_revision }} }
+        </p>
+      }
+      <button type="button" (click)="saveTrainerConsent()" class="mt-4 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary">Guardar consentimiento</button>
+    </section>
+  }
+
+  <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+    <h2 class="text-base font-bold text-on-surface">Exportación de mis datos</h2>
+    <p class="mt-2 text-xs text-on-surface-variant">Descarga una copia disponible de perfil, medidas, objetivos y sesiones.</p>
+    <button type="button" (click)="exportData()" [disabled]="loading()" class="mt-4 rounded-xl border border-primary/40 bg-primary-container px-4 py-2.5 text-sm font-bold text-primary">
+      {{ exportStatus() || 'Exportar mis datos' }}
+    </button>
+  </section>
+
+  <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5">
+    <h2 class="text-base font-bold text-on-surface">Solicitud de eliminación de cuenta/datos</h2>
+    <div class="mt-4">
+      <label for="deletionReason" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">Motivo opcional</label>
+      <textarea id="deletionReason" [(ngModel)]="deletionReason" rows="3"
+        class="w-full rounded-xl border border-outline-variant bg-surface-container p-3 text-sm text-on-surface"></textarea>
+    </div>
+    <button type="button" (click)="requestDeletion()" class="mt-3 rounded-xl border border-error/45 px-4 py-2.5 text-sm font-bold text-error">Solicitar eliminación</button>
+
+    <div class="mt-5 overflow-x-auto">
+      <table class="w-full text-left text-xs">
+        <thead class="text-on-surface-variant">
+          <tr><th class="py-2">Estado</th><th>Fecha</th><th>Resultado</th></tr>
+        </thead>
+        <tbody>
+          @for (request of deletionRequests(); track request.id) {
+            <tr class="border-t border-outline-variant text-on-surface">
+              <td class="py-3">{{ request.status }}</td>
+              <td>{{ request.requestedAt }}</td>
+              <td>{{ request.result ?? 'Pendiente de resolución' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
