@@ -14,7 +14,7 @@ interface RecordedCall {
 
 describe('HU-007 /api/v1/limitations y /api/v1/contraindications', () => {
   const JWT_SECRET = 'secreto-de-prueba-de-32-caracteres!!';
-  const INTERNAL_KEY = 'internal-test-key-hu007';
+  const INTERNAL_KEY = 'k';
   const jwt = new JwtService({ secret: JWT_SECRET });
 
   let app: INestApplication;
