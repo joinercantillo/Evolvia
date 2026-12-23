@@ -6,6 +6,7 @@ import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
 import { authGuard } from './core/guards/auth.guard';
 import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
+import { EmergencyReportComponent } from './features/emergency/emergency-report.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, title: 'EvolvIA - Iniciar sesión' },
@@ -33,6 +34,12 @@ export const routes: Routes = [
     path: 'privacidad',
     component: PrivacyPageComponent,
     title: 'EvolvIA — Privacidad y Datos',
+    canActivate: [authGuard],
+  },
+  {
+    path: 'emergencia',
+    component: EmergencyReportComponent,
+    title: 'EvolvIA — Reportar dolor o emergencia',
     canActivate: [authGuard],
   },
   { path: '**', redirectTo: 'login' },
