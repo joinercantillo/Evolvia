@@ -226,7 +226,9 @@ public class EmergencyController {
 	}
 
 	private EmergencyEventType parseType(String raw) {
-		if (raw == null) return null;
+		if (raw == null){
+			return null;
+		} 
 		try {
 			return EmergencyEventType.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
 		} catch (IllegalArgumentException ex) {
