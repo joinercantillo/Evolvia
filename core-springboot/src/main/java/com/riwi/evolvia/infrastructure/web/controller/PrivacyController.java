@@ -17,7 +17,6 @@ import com.riwi.evolvia.infrastructure.web.dto.PrivacyDtos.TrainerConsentReviewR
 import com.riwi.evolvia.infrastructure.web.dto.PrivacyDtos.UpsertConsentRequest;
 import com.riwi.evolvia.infrastructure.web.dto.PrivacyDtos.UserDataExportResponse;
 import jakarta.validation.Valid;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.List;

@@ -14,7 +14,6 @@ import com.riwi.evolvia.domain.Privacy;
 import com.riwi.evolvia.domain.User;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.List;

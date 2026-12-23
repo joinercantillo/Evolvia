@@ -194,20 +194,29 @@ class PrivacyServiceUnitTests {
 		public Optional<User> findByEmail(String email) { return users.values().stream().filter(u -> u.email().equals(email)).findFirst(); }
 		public Optional<User> findById(Integer id) { return Optional.ofNullable(users.get(id)); }
 		public boolean existsByEmail(String email) { return users.values().stream().anyMatch(u -> u.email().equals(email)); }
-		public User save(User user) { users.put(user.id(), user); return user; }
+		public User save(User user) {
+			users.put(user.id(), user);
+			return user;
+		}
 	}
 
 	private static class InMemoryPhysicalProfiles implements PhysicalProfileRepositoryPort {
 		private PhysicalProfile profile;
 		public Optional<PhysicalProfile> findByUserId(Integer userId) { return Optional.ofNullable(profile); }
-		public PhysicalProfile save(PhysicalProfile profile) { this.profile = profile; return profile; }
+		public PhysicalProfile save(PhysicalProfile profile) {
+			this.profile = profile;
+			return profile;
+		}
 	}
 
 	private static class InMemoryObjectives implements ObjectiveRepositoryPort {
 		private List<Objective> objectives = List.of();
 		public List<Objective> findByUserId(Integer userId) { return objectives; }
 		public Optional<Objective> findById(Integer id) { return objectives.stream().filter(o -> o.id().equals(id)).findFirst(); }
-		public Objective save(Objective objective) { objectives = List.of(objective); return objective; }
+		public Objective save(Objective objective) {
+			objectives = List.of(objective);
+			return objective;
+		}
 		public void deleteById(Integer id) { objectives = List.of(); }
 	}
 
