@@ -139,9 +139,250 @@ describe('EmergencyService', () => {
     });
   });
 
-  describe('isCoreAvailable', () => {
-    it('should return true when CORE_URL is configured', () => {
-      expect(service.isCoreAvailable()).toBe(true);
+  describe('getEmergencyEvent', () => {
+    it('should get event when available', async () => {
+      const mockResponse: AxiosResponse = {
+        data: {
+          id: 1, userId: 123, sessionId: 456, type: 'DOLORE', status: 'SENT',
+          deliveryStatus: 'DELIVERED', acknowledged: false, idempotencyKey: 'k',
+        },
+        status: 200, statusText: 'OK', headers: {}, config: { headers: {} as any },
+      };
+      httpService.get.mockReturnValue(of(mockResponse));
+
+      const result = await service.getEmergencyEvent(1, '123', 'ATLETA');
+      expect(result.id).toBe(1);
+    });
+
+    it('should throw not authorized on 403', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 403, data: {} } };
+      httpService.get.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.getEmergencyEvent(1, '123', 'ATLETA')).rejects.toThrow();
+    });
+
+    it('should throw not found on 404', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 404, data: {} } };
+      httpService.get.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.getEmergencyEvent(1, '123', 'ATLETA')).rejects.toThrow();
+    });
+
+    it('should throw core unavailable on other status', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 500, data: {} } };
+      httpService.get.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.getEmergencyEvent(1, '123', 'ATLETA')).rejects.toThrow();
+    });
+
+    it('should throw when user id invalid', async () => {
+      await expect(service.getEmergencyEvent(1, '0', 'ATLETA')).rejects.toThrow();
+    });
+
+    it('should throw integration not available when core not configured', async () => {
+      (service as any).coreAvailable = false;
+      await expect(service.getEmergencyEvent(1, '123', 'ATLETA')).rejects.toThrow(
+        EmergencyIntegrationNotAvailableException,
+      );
+    });
+  });
+
+  describe('updateDeliveryStatus', () => {
+    it('should update delivery when available', async () => {
+      const mockResponse: AxiosResponse = {
+        data: { id: 1, userId: 123, sessionId: 456, type: 'DOLORE', status: 'SENT',
+          deliveryStatus: 'SENT', acknowledged: false, idempotencyKey: 'k' },
+        status: 200, statusText: 'OK', headers: {}, config: { headers: {} as any },
+      };
+      httpService.post.mockReturnValue(of(mockResponse));
+
+      const result = await service.updateDeliveryStatus(
+        { eventId: 1, deliveryStatus: 'SENT', trainerDestinationId: 789 } as any,
+        '789',
+      );
+      expect(result.id).toBe(1);
+    });
+
+    it('should throw not authorized on 403', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 403, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(
+        service.updateDeliveryStatus({ eventId: 1, deliveryStatus: 'DELIVERED' } as any, '789'),
+      ).rejects.toThrow();
+    });
+
+    it('should throw not found on 404', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 404, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(
+        service.updateDeliveryStatus({ eventId: 1, deliveryStatus: 'DELIVERED' } as any, '789'),
+      ).rejects.toThrow();
+    });
+
+    it('should throw when actor invalid', async () => {
+      await expect(
+        service.updateDeliveryStatus({ eventId: 1, deliveryStatus: 'DELIVERED' } as any, 'abc'),
+      ).rejects.toThrow();
+    });
+
+    it('should throw integration not available when core not configured', async () => {
+      (service as any).coreAvailable = false;
+      await expect(
+        service.updateDeliveryStatus({ eventId: 1, deliveryStatus: 'DELIVERED' } as any, '789'),
+      ).rejects.toThrow(EmergencyIntegrationNotAvailableException);
+    });
+
+    it('should allow system actor', async () => {
+      (service as any).coreAvailable = true;
+      httpService.post.mockReturnValue(of({
+        data: { id: 1, userId: 123, sessionId: 456, type: 'DOLORE', status: 'SENT',
+          deliveryStatus: 'SENT', acknowledged: false, idempotencyKey: 'k' },
+        status: 200, statusText: 'OK', headers: {}, config: { headers: {} as any },
+      } as any));
+
+      const result = await service.updateDeliveryStatus(
+        { eventId: 1, deliveryStatus: 'SENT', trainerDestinationId: 789 } as any,
+        'system',
+      );
+      expect(result.id).toBe(1);
+    });
+  });
+
+  describe('acknowledgeEmergency', () => {
+    it('should acknowledge when available', async () => {
+      const mockResponse: AxiosResponse = {
+        data: { id: 1, userId: 123, sessionId: 456, type: 'DOLORE', status: 'ACKNOWLEDGED',
+          deliveryStatus: 'ACKNOWLEDGED', acknowledged: true, idempotencyKey: 'k' },
+        status: 200, statusText: 'OK', headers: {}, config: { headers: {} as any },
+      };
+      httpService.post.mockReturnValue(of(mockResponse));
+
+      const result = await service.acknowledgeEmergency(1, '789');
+      expect(result.acknowledged).toBe(true);
+    });
+
+    it('should throw not authorized on 403', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 403, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.acknowledgeEmergency(1, '789')).rejects.toThrow();
+    });
+
+    it('should throw not found on 404', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 404, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.acknowledgeEmergency(1, '789')).rejects.toThrow();
+    });
+
+    it('should throw when trainer invalid', async () => {
+      await expect(service.acknowledgeEmergency(1, '0')).rejects.toThrow();
+    });
+
+    it('should throw integration not available when core not configured', async () => {
+      (service as any).coreAvailable = false;
+      await expect(service.acknowledgeEmergency(1, '789')).rejects.toThrow(
+        EmergencyIntegrationNotAvailableException,
+      );
+    });
+  });
+
+  describe('resolveEmergency', () => {
+    it('should resolve when available', async () => {
+      const mockResponse: AxiosResponse = {
+        data: { id: 1, userId: 123, sessionId: 456, type: 'DOLORE', status: 'EXPIRED',
+          deliveryStatus: 'EXPIRED', acknowledged: true, idempotencyKey: 'k' },
+        status: 200, statusText: 'OK', headers: {}, config: { headers: {} as any },
+      };
+      httpService.post.mockReturnValue(of(mockResponse));
+
+      const result = await service.resolveEmergency(1, '789', 'Atendido');
+      expect(result.id).toBe(1);
+    });
+
+    it('should throw not authorized on 403', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 403, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.resolveEmergency(1, '789', 'Atendido')).rejects.toThrow();
+    });
+
+    it('should throw not found on 404', async () => {
+      const errorResponse: any = { isAxiosError: true, response: { status: 404, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+
+      await expect(service.resolveEmergency(1, '789', 'Atendido')).rejects.toThrow();
+    });
+
+    it('should throw when trainer invalid', async () => {
+      await expect(service.resolveEmergency(1, '0', 'Atendido')).rejects.toThrow();
+    });
+
+    it('should throw when resolution empty', async () => {
+      await expect(service.resolveEmergency(1, '789', '')).rejects.toThrow();
+    });
+
+    it('should throw integration not available when core not configured', async () => {
+      (service as any).coreAvailable = false;
+      await expect(service.resolveEmergency(1, '789', 'Atendido')).rejects.toThrow(
+        EmergencyIntegrationNotAvailableException,
+      );
+    });
+  });
+
+  describe('createEmergencyEvent extra paths', () => {
+    it('should throw when type invalid', async () => {
+      const dto: EmergencyCreateDto = { type: 'INVALID' as any, idempotencyKey: 'k' };
+      await expect(service.createEmergencyEvent('123', dto)).rejects.toThrow();
+    });
+
+    it('should throw when idempotency key empty', async () => {
+      const dto: EmergencyCreateDto = { type: 'DOLORE', idempotencyKey: '' };
+      await expect(service.createEmergencyEvent('123', dto)).rejects.toThrow();
+    });
+
+    it('should throw when user id invalid', async () => {
+      const dto: EmergencyCreateDto = { type: 'DOLORE', idempotencyKey: 'k' };
+      await expect(service.createEmergencyEvent('0', dto)).rejects.toThrow();
+    });
+
+    it('should throw core unavailable on non-axios error', async () => {
+      const dto: EmergencyCreateDto = { type: 'DOLORE', idempotencyKey: 'k' };
+      httpService.post.mockReturnValue(throwError(() => new Error('boom')));
+      await expect(service.createEmergencyEvent('123', dto)).rejects.toThrow();
+    });
+
+    it('should throw core unavailable on other status', async () => {
+      const dto: EmergencyCreateDto = { type: 'DOLORE', idempotencyKey: 'k' };
+      const errorResponse: any = { isAxiosError: true, response: { status: 500, data: {} } };
+      httpService.post.mockReturnValue(throwError(() => errorResponse));
+      await expect(service.createEmergencyEvent('123', dto)).rejects.toThrow();
+    });
+  });
+
+  describe('exceptions', () => {
+    it('should instantiate emergency exceptions', () => {
+      const {
+        EmergencyException,
+        EmergencyNotAuthorizedException,
+        EmergencyNotFoundException,
+        EmergencyCoreUnavailableException,
+        EmergencyIntegrationNotAvailableException,
+      } = require('./exceptions/emergency.exceptions');
+      expect(new EmergencyException('m')).toBeInstanceOf(Error);
+      expect(new EmergencyNotAuthorizedException('m')).toBeInstanceOf(Error);
+      expect(new EmergencyNotFoundException()).toBeInstanceOf(Error);
+      expect(new EmergencyCoreUnavailableException('m')).toBeInstanceOf(Error);
+      expect(new EmergencyIntegrationNotAvailableException('m')).toBeInstanceOf(Error);
+    });
+  });
+
+  describe('isCoreAvailable false', () => {
+    it('should return false when not configured', () => {
+      (service as any).coreAvailable = false;
+      expect(service.isCoreAvailable()).toBe(false);
     });
   });
 });

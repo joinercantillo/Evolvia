@@ -2,6 +2,8 @@ package com.riwi.evolvia.infrastructure.web.controller;
 
 import com.riwi.evolvia.application.ports.input.EmergencyEventUseCases;
 import com.riwi.evolvia.application.service.DomainExceptions;
+import com.riwi.evolvia.domain.DeliveryStatus;
+import com.riwi.evolvia.domain.EmergencyEventType;
 import com.riwi.evolvia.domain.UserRole;
 import com.riwi.evolvia.infrastructure.web.dto.EmergencyDtos;
 import jakarta.validation.Valid;
