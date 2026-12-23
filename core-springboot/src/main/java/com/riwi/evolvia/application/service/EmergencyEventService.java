@@ -2,22 +2,16 @@ package com.riwi.evolvia.application.service;
 
 import com.riwi.evolvia.application.ports.input.EmergencyEventUseCases;
 import com.riwi.evolvia.domain.DeliveryStatus;
-import com.riwi.evolvia.domain.EmergencyEvent;
 import com.riwi.evolvia.domain.EmergencyEventStatus;
-import com.riwi.evolvia.domain.EmergencyEventType;
 import com.riwi.evolvia.domain.UserRole;
 import com.riwi.evolvia.infrastructure.jpa.entity.EventoEmergenciaEntity;
 import com.riwi.evolvia.infrastructure.jpa.repository.EventoEmergenciaRepository;
-import com.riwi.evolvia.infrastructure.web.dto.EmergencyDtos;
-import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
 
 @Service
 public class EmergencyEventService implements EmergencyEventUseCases {

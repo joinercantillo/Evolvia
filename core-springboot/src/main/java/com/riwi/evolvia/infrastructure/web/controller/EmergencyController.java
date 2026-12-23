@@ -17,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/internal/emergencies")
@@ -226,7 +225,9 @@ public class EmergencyController {
 	}
 
 	private EmergencyEventType parseType(String raw) {
-		if (raw == null) return null;
+		if (raw == null) {
+			return null;
+		}
 		try {
 			return EmergencyEventType.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
 		} catch (IllegalArgumentException ex) {
@@ -235,7 +236,9 @@ public class EmergencyController {
 	}
 
 	private com.riwi.evolvia.domain.DeliveryStatus parseDeliveryStatus(String raw) {
-		if (raw == null) return null;
+		if (raw == null) {
+			return null;
+		}
 		try {
 			return com.riwi.evolvia.domain.DeliveryStatus.valueOf(raw.trim().toUpperCase(java.util.Locale.ROOT));
 		} catch (IllegalArgumentException ex) {

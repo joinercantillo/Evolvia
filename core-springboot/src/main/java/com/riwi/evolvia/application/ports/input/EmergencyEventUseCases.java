@@ -1,11 +1,8 @@
 package com.riwi.evolvia.application.ports.input;
 
 import com.riwi.evolvia.domain.DeliveryStatus;
-import com.riwi.evolvia.domain.EmergencyEvent;
-import com.riwi.evolvia.domain.EmergencyEventStatus;
 import com.riwi.evolvia.domain.EmergencyEventType;
 import com.riwi.evolvia.domain.UserRole;
-import java.time.Instant;
 
 public interface EmergencyEventUseCases {
 
