@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Dominadas">
+  <rect width="320" height="180" rx="12" fill="#0F131B"/>
+  <line x1="88" y1="42" x2="232" y2="42" stroke="#60A5FA" stroke-width="7" stroke-linecap="round"/>
+  <circle cx="160" cy="64" r="10" fill="#F8FAFC"/>
+  <path d="M126 44 L138 78 L160 80 L182 78 L194 44" fill="none" stroke="#94A3B8" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M160 80 L160 124 L148 152 M160 124 L172 152" fill="none" stroke="#FF5A5F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="24" y="30" fill="#94A3B8" font-family="sans-serif" font-size="11" font-weight="600">ESPALDA · BARRA FIJA</text>
+</svg>

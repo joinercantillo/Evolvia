@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Curl femoral">
+  <rect width="320" height="180" rx="12" fill="#0F131B"/>
+  <rect x="64" y="108" width="166" height="14" rx="6" fill="#262E3F"/>
+  <circle cx="96" cy="90" r="11" fill="#F8FAFC"/>
+  <path d="M108 98 L178 100 L214 68" fill="none" stroke="#C8F526" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="222" cy="64" r="9" fill="#60A5FA"/>
+  <path d="M238 96 A34 34 0 0 0 228 60" fill="none" stroke="#2DD4BF" stroke-width="3" stroke-linecap="round"/>
+  <text x="24" y="30" fill="#94A3B8" font-family="sans-serif" font-size="11" font-weight="600">ISQUIOTIBIALES · MÁQUINA</text>
+</svg>
