@@ -1,0 +1,2 @@
+export const ROUTINE_LLM_ADAPTER_VERSION = '1.0.0';
+export const ROUTINE_SCHEMA_VERSION = '1.0.0';
