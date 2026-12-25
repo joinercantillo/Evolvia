@@ -5,6 +5,7 @@ import { envValidationSchema } from './config/env.config.schema';
 import { AuthModule } from './modules/auth/auth.module';
 import { AiAssistantModule } from './modules/ai-assistant/ai-assistant.module';
 import { LimitationsModule } from './modules/limitations/limitations.module';
+import { MeasurementsModule } from './modules/measurements/measurements.module';
 import { ProfileModule } from './modules/profile/profile.module';
 import { PrivacyModule } from './modules/privacy/privacy.module';
 import { EmergencyModule } from './modules/emergency/emergency.module';
@@ -24,6 +25,7 @@ import { LoggingInterceptor } from './shared/interceptors/logging.interceptor';
     AuthModule,
     AiAssistantModule,
     LimitationsModule,
+    MeasurementsModule,
     ProfileModule,
     PrivacyModule,
     EmergencyModule,
