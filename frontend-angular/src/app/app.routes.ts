@@ -49,6 +49,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'programas',
+    loadComponent: () =>
+      import('./features/workouts/workouts-page.component').then(
+        (m) => m.WorkoutsPageComponent,
+      ),
+    title: 'EvolvIA — Programas de Entrenamiento',
+    canActivate: [authGuard],
+  },
+  {
     path: 'privacidad',
     component: PrivacyPageComponent,
     title: 'EvolvIA — Privacidad y Datos',

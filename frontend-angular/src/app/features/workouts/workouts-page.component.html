@@ -1,0 +1,570 @@
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-labelledby="workouts-title">
+  <!-- Header -->
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold tracking-wider text-primary uppercase">
+        HU-011 · Programas personalizados · Reglas v{{ rulesVersion() }}
+      </p>
+      <h1 id="workouts-title" class="mt-1 text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
+        Programas de Entrenamiento
+      </h1>
+      <p class="mt-1 text-sm text-on-surface-variant">
+        Organiza tu plan por semanas, sesiones y objetivos respetando tu equipamiento y limitaciones activas.
+      </p>
+    </div>
+
+    <div
+      class="inline-flex items-center gap-2 self-start rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs text-on-surface sm:self-auto"
+      aria-live="polite"
+    >
+      <span
+        class="material-symbols-outlined text-base"
+        [class.text-tertiary]="activeLimitationsCount() > 0"
+        [class.text-secondary]="activeLimitationsCount() === 0"
+        aria-hidden="true"
+      >
+        {{ activeLimitationsCount() > 0 ? 'health_and_safety' : 'verified_user' }}
+      </span>
+      <span>
+        @if (activeLimitationsCount() > 0) {
+          {{ activeLimitationsCount() }} limitación(es) activa(s) · Planes requieren validación humana
+        } @else {
+          Sin limitaciones activas · Activación habilitada tras revisión
+        }
+      </span>
+    </div>
+  </header>
+
+  <!-- Disclaimer Banner -->
+  <div
+    role="note"
+    class="flex items-start gap-2.5 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-xs text-on-surface-variant"
+  >
+    <span class="material-symbols-outlined mt-0.5 text-lg text-secondary" aria-hidden="true">shield</span>
+    <div class="flex flex-col gap-1">
+      <p class="font-medium text-on-surface">{{ disclaimer() }}</p>
+      @if (aiWarning()) {
+        <p class="text-tertiary">{{ aiWarning() }}</p>
+      }
+    </div>
+  </div>
+
+  <!-- Feedback Messages -->
+  @if (errorMessage()) {
+    <div
+      role="alert"
+      class="rounded-xl border border-error bg-error-container px-4 py-3 text-sm text-on-error-container"
+    >
+      {{ errorMessage() }}
+    </div>
+  }
+  @if (successMessage()) {
+    <div
+      role="status"
+      class="rounded-xl border border-secondary bg-surface-container px-4 py-3 text-sm text-on-surface"
+    >
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- Navigation Tabs -->
+  <div class="flex flex-wrap gap-2" role="tablist" aria-label="Modos de programa">
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'list'"
+      (click)="setTab('list')"
+      class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition"
+      [class.border-primary]="activeTab() === 'list'"
+      [class.bg-primary]="activeTab() === 'list'"
+      [class.text-on-primary]="activeTab() === 'list'"
+      [class.border-outline-variant]="activeTab() !== 'list'"
+      [class.bg-surface-container-low]="activeTab() !== 'list'"
+      [class.text-on-surface]="activeTab() !== 'list'"
+    >
+      <span class="material-symbols-outlined text-base" aria-hidden="true">calendar_month</span>
+      Mis programas ({{ programs().length }})
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'ai'"
+      (click)="setTab('ai')"
+      class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition"
+      [class.border-primary]="activeTab() === 'ai'"
+      [class.bg-primary]="activeTab() === 'ai'"
+      [class.text-on-primary]="activeTab() === 'ai'"
+      [class.border-outline-variant]="activeTab() !== 'ai'"
+      [class.bg-surface-container-low]="activeTab() !== 'ai'"
+      [class.text-on-surface]="activeTab() !== 'ai'"
+    >
+      <span class="material-symbols-outlined text-base" aria-hidden="true">auto_awesome</span>
+      Generar con IA
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      [attr.aria-selected]="activeTab() === 'manual'"
+      (click)="setTab('manual')"
+      class="inline-flex items-center gap-2 rounded-xl border px-4 py-2 text-sm font-medium transition"
+      [class.border-primary]="activeTab() === 'manual'"
+      [class.bg-primary]="activeTab() === 'manual'"
+      [class.text-on-primary]="activeTab() === 'manual'"
+      [class.border-outline-variant]="activeTab() !== 'manual'"
+      [class.bg-surface-container-low]="activeTab() !== 'manual'"
+      [class.text-on-surface]="activeTab() !== 'manual'"
+    >
+      <span class="material-symbols-outlined text-base" aria-hidden="true">edit_calendar</span>
+      Crear manual
+    </button>
+  </div>
+
+  <!-- TAB 1: List & Detail -->
+  @if (activeTab() === 'list') {
+    <div class="grid grid-cols-1 gap-5 lg:grid-cols-3">
+      <!-- Programs List -->
+      <div class="flex flex-col gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-4">
+        <h2 class="text-sm font-semibold text-on-surface">Programas registrados</h2>
+
+        @if (loading()) {
+          <p class="text-sm text-on-surface-variant">Cargando programas...</p>
+        } @else if (programs().length === 0) {
+          <div class="flex flex-col gap-3 rounded-xl border border-dashed border-outline-variant p-4 text-sm text-on-surface-variant">
+            <p>Todavía no tienes programas de entrenamiento.</p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                (click)="setTab('ai')"
+                class="rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-on-primary"
+              >
+                Generar con IA
+              </button>
+              <button
+                type="button"
+                (click)="setTab('manual')"
+                class="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-semibold text-on-surface"
+              >
+                Crear manual
+              </button>
+            </div>
+          </div>
+        } @else {
+          <ul class="flex flex-col gap-2">
+            @for (item of programs(); track item.id) {
+              <li>
+                <button
+                  type="button"
+                  (click)="selectProgram(item.id)"
+                  class="flex w-full flex-col gap-1.5 rounded-xl border p-3 text-left transition"
+                  [class.border-primary]="selectedProgram()?.id === item.id"
+                  [class.bg-surface-container]="selectedProgram()?.id === item.id"
+                  [class.border-outline-variant]="selectedProgram()?.id !== item.id"
+                >
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="font-semibold text-sm text-on-surface">{{ item.name }}</span>
+                    <span class="rounded-md border border-outline-variant px-2 py-0.5 text-[11px] font-semibold">
+                      {{ item.origin }}
+                    </span>
+                  </div>
+                  <div class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
+                    <span>{{ statusLabel(item.validationStatus) }}</span>
+                    <span>·</span>
+                    <span>{{ item.weeksCount }} sem.</span>
+                    <span>·</span>
+                    <span>{{ item.sessionsCount }} ses.</span>
+                  </div>
+                </button>
+              </li>
+            }
+          </ul>
+        }
+      </div>
+
+      <!-- Program Detail -->
+      <div class="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-2">
+        @if (selectedProgram(); as program) {
+          <div class="flex flex-col gap-3 border-b border-outline-variant pb-4 sm:flex-row sm:items-start sm:justify-between">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-md bg-surface-container px-2 py-0.5 text-xs font-semibold text-primary">
+                  Origen: {{ program.origin }}
+                </span>
+                <span class="rounded-md border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface">
+                  {{ statusLabel(program.validationStatus) }}
+                </span>
+              </div>
+              <h2 class="mt-2 text-xl font-bold text-on-surface">{{ program.name }}</h2>
+              <p class="mt-1 text-xs text-on-surface-variant">
+                Inicio: {{ program.startDate }}
+                @if (program.endDate) {
+                  · Fin: {{ program.endDate }}
+                }
+              </p>
+            </div>
+
+            <button
+              type="button"
+              (click)="activateSelectedProgram()"
+              [disabled]="!canActivateSelected() || submitting()"
+              class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-primary disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <span class="material-symbols-outlined text-base" aria-hidden="true">play_arrow</span>
+              @if (program.validationStatus === 'ACTIVO') {
+                Programa activo
+              } @else {
+                Activar programa
+              }
+            </button>
+          </div>
+
+          @if (program.validationStatus === 'PENDIENTE_VALIDACION' || program.requiresTrainerApproval) {
+            <div
+              role="alert"
+              class="flex items-start gap-2 rounded-xl border border-tertiary bg-surface-container p-3 text-xs text-on-surface"
+            >
+              <span class="material-symbols-outlined text-base text-tertiary" aria-hidden="true">gpp_maybe</span>
+              <p>
+                Este plan está <strong>PENDIENTE_VALIDACION</strong> porque tienes limitaciones activas. No puede activarse hasta recibir aprobación de un entrenador certificado.
+              </p>
+            </div>
+          }
+
+          <div class="flex flex-col gap-4">
+            @for (week of program.weeks; track week.id) {
+              <div class="rounded-xl border border-outline-variant bg-surface-container p-4">
+                <div class="flex items-center justify-between gap-2">
+                  <h3 class="text-sm font-bold text-on-surface">
+                    Semana {{ week.weekNumber }} — {{ week.focus }}
+                  </h3>
+                  <span class="text-xs text-on-surface-variant">{{ week.sessions.length }} sesión(es)</span>
+                </div>
+
+                <div class="mt-3 flex flex-col gap-3">
+                  @for (session of week.sessions; track session.id) {
+                    <div class="rounded-lg border border-outline-variant bg-surface-container-low p-3">
+                      <div class="flex items-center justify-between text-xs text-on-surface-variant">
+                        <span class="font-semibold text-on-surface">Sesión #{{ session.id }}</span>
+                        <span>{{ session.durationMin ?? 45 }} min · {{ session.status }}</span>
+                      </div>
+
+                      <ul class="mt-2 flex flex-col gap-1.5">
+                        @for (ex of session.exercises; track ex.detailId) {
+                          <li class="flex flex-wrap items-center justify-between gap-2 rounded-md bg-surface-container px-2.5 py-1.5 text-xs">
+                            <span class="font-medium text-on-surface">
+                              {{ ex.exerciseName }}
+                              @if (ex.muscleGroup) {
+                                <span class="text-on-surface-variant">({{ ex.muscleGroup }})</span>
+                              }
+                            </span>
+                            <span class="text-on-surface-variant">
+                              {{ ex.sets }}x{{ ex.reps }}
+                              @if (ex.loadKg !== null && ex.loadKg > 0) {
+                                · {{ ex.loadKg }} kg
+                              }
+                              · descanso {{ ex.restSeconds ?? 60 }}s
+                            </span>
+                          </li>
+                        }
+                      </ul>
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        } @else {
+          <p class="text-sm text-on-surface-variant">
+            Selecciona un programa de la lista para revisar sus semanas, sesiones y ejercicios antes de activarlo.
+          </p>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- TAB 2: Generate with AI (HU-016 + HU-011) -->
+  @if (activeTab() === 'ai') {
+    <form
+      (ngSubmit)="generateWithAi()"
+      class="flex flex-col gap-4 rounded-2xl border border-outline-variant bg-surface-container-low p-5"
+    >
+      <div>
+        <h2 class="text-lg font-bold text-on-surface">Generar programa asistido por IA</h2>
+        <p class="text-xs text-on-surface-variant">
+          La IA solo selecciona ejercicios autorizados en tu allowlist determinista del Core.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Objetivo
+          <select
+            name="aiObjectiveId"
+            [(ngModel)]="aiObjectiveId"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          >
+            @for (obj of objectives(); track obj.id) {
+              <option [ngValue]="+obj.id">{{ obj.type }} ({{ obj.status }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Modalidad de equipamiento
+          <select
+            name="aiEnvironment"
+            [ngModel]="selectedEnvironment()"
+            (ngModelChange)="onEnvironmentChange($event)"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          >
+            @for (env of environments; track env.value) {
+              <option [value]="env.value">{{ env.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Semanas (1–12)
+          <input
+            type="number"
+            name="aiWeeksCount"
+            min="1"
+            max="12"
+            [(ngModel)]="aiWeeksCount"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Días por semana (1–7)
+          <input
+            type="number"
+            name="aiDaysPerWeek"
+            min="1"
+            max="7"
+            [(ngModel)]="aiDaysPerWeek"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Duración por sesión (min)
+          <input
+            type="number"
+            name="aiSessionDurationMin"
+            min="15"
+            max="120"
+            [(ngModel)]="aiSessionDurationMin"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          />
+        </label>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary disabled:opacity-50"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">auto_awesome</span>
+          {{ submitting() ? 'Generando propuesta...' : 'Generar recomendación IA' }}
+        </button>
+      </div>
+    </form>
+  }
+
+  <!-- TAB 3: Manual Program Builder (HU-011) -->
+  @if (activeTab() === 'manual') {
+    <form
+      (ngSubmit)="submitManualProgram()"
+      class="flex flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-low p-5"
+    >
+      <div>
+        <h2 class="text-lg font-bold text-on-surface">Crear programa manual</h2>
+        <p class="text-xs text-on-surface-variant">
+          Solo se muestran ejercicios permitidos por tus reglas de contraindicación vigentes en el entorno seleccionado.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Nombre del programa
+          <input
+            type="text"
+            name="manualName"
+            [(ngModel)]="manualName"
+            placeholder="Ej. Fuerza base 4 semanas"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          />
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Objetivo
+          <select
+            name="manualObjectiveId"
+            [(ngModel)]="manualObjectiveId"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          >
+            @for (obj of objectives(); track obj.id) {
+              <option [ngValue]="+obj.id">{{ obj.type }} ({{ obj.status }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Modalidad / Equipamiento
+          <select
+            name="manualEnvironment"
+            [ngModel]="selectedEnvironment()"
+            (ngModelChange)="onEnvironmentChange($event)"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          >
+            @for (env of environments; track env.value) {
+              <option [value]="env.value">{{ env.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
+          Fecha de inicio
+          <input
+            type="date"
+            name="manualStartDate"
+            [(ngModel)]="manualStartDate"
+            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+          />
+        </label>
+      </div>
+
+      <!-- Weeks Builder -->
+      <div class="flex flex-col gap-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm font-semibold text-on-surface">Semanas del programa</h3>
+          <button
+            type="button"
+            (click)="addManualWeek()"
+            class="rounded-lg border border-outline-variant px-3 py-1.5 text-xs font-semibold text-on-surface"
+          >
+            + Agregar semana
+          </button>
+        </div>
+
+        @for (week of manualWeeks(); track week.weekNumber; let wi = $index) {
+          <div class="flex flex-col gap-3 rounded-xl border border-outline-variant bg-surface-container p-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-sm font-bold text-on-surface">Semana {{ week.weekNumber }}</span>
+              @if (manualWeeks().length > 1) {
+                <button
+                  type="button"
+                  (click)="removeManualWeek(wi)"
+                  class="text-xs font-semibold text-error"
+                >
+                  Quitar semana
+                </button>
+              }
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label class="flex flex-col gap-1 text-xs text-on-surface-variant">
+                Enfoque de la semana
+                <input
+                  type="text"
+                  [name]="'weekFocus_' + wi"
+                  [(ngModel)]="week.focus"
+                  class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-sm text-on-surface"
+                />
+              </label>
+
+              <label class="flex flex-col gap-1 text-xs text-on-surface-variant">
+                Duración de sesión (min)
+                <input
+                  type="number"
+                  min="10"
+                  max="180"
+                  [name]="'weekDuration_' + wi"
+                  [(ngModel)]="week.durationMin"
+                  class="rounded-lg border border-outline-variant bg-surface-container-low px-3 py-1.5 text-sm text-on-surface"
+                />
+              </label>
+            </div>
+
+            <div class="flex flex-col gap-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-on-surface">Ejercicios permitidos ({{ allowedExercises().length }} disponibles)</span>
+                <button
+                  type="button"
+                  (click)="addExerciseToWeek(wi)"
+                  [disabled]="allowedExercises().length === 0"
+                  class="rounded-lg bg-primary px-2.5 py-1 text-xs font-semibold text-on-primary disabled:opacity-50"
+                >
+                  + Agregar ejercicio
+                </button>
+              </div>
+
+              @for (ex of week.exercises; track $index; let ei = $index) {
+                <div class="grid grid-cols-2 gap-2 rounded-lg border border-outline-variant bg-surface-container-low p-2.5 sm:grid-cols-6">
+                  <select
+                    [name]="'exId_' + wi + '_' + ei"
+                    [(ngModel)]="ex.exerciseId"
+                    class="col-span-2 rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
+                  >
+                    @for (item of allowedExercises(); track item.id) {
+                      <option [ngValue]="item.id">{{ item.name }} ({{ item.muscleGroup }})</option>
+                    }
+                  </select>
+
+                  <input
+                    type="number"
+                    min="1"
+                    max="10"
+                    [name]="'exSets_' + wi + '_' + ei"
+                    [(ngModel)]="ex.sets"
+                    aria-label="Series"
+                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
+                  />
+                  <input
+                    type="number"
+                    min="1"
+                    max="50"
+                    [name]="'exReps_' + wi + '_' + ei"
+                    [(ngModel)]="ex.reps"
+                    aria-label="Repeticiones"
+                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
+                  />
+                  <input
+                    type="number"
+                    min="15"
+                    max="600"
+                    [name]="'exRest_' + wi + '_' + ei"
+                    [(ngModel)]="ex.restSeconds"
+                    aria-label="Descanso segundos"
+                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
+                  />
+                  <button
+                    type="button"
+                    (click)="removeExerciseFromWeek(wi, ei)"
+                    class="rounded-lg border border-outline-variant px-2 py-1 text-xs text-error"
+                  >
+                    Quitar
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3 pt-2">
+        <button
+          type="submit"
+          [disabled]="submitting()"
+          class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-on-primary disabled:opacity-50"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">save</span>
+          {{ submitting() ? 'Guardando programa...' : 'Guardar programa manual' }}
+        </button>
+      </div>
+    </form>
+  }
+</section>

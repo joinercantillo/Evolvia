@@ -60,7 +60,7 @@ public class RestExceptionHandler {
 
 	@ExceptionHandler(DomainExceptions.ForbiddenException.class)
 	public ResponseEntity<Map<String, Object>> domainForbidden(DomainExceptions.ForbiddenException exception) {
-		return response(HttpStatus.FORBIDDEN, exception.getMessage());
+		return response(HttpStatus.FORBIDDEN, exception.getMessage(), exception.errorCode());
 	}
 
 	@ExceptionHandler(DomainExceptions.NotFoundException.class)
@@ -70,7 +70,14 @@ public class RestExceptionHandler {
 
 	@ExceptionHandler(DomainExceptions.ConflictException.class)
 	public ResponseEntity<Map<String, Object>> domainConflict(DomainExceptions.ConflictException exception) {
-		return response(HttpStatus.CONFLICT, exception.getMessage());
+		return response(HttpStatus.CONFLICT, exception.getMessage(), exception.errorCode());
+	}
+
+	@ExceptionHandler(DomainExceptions.UnprocessableEntityException.class)
+	public ResponseEntity<Map<String, Object>> domainUnprocessable(
+			DomainExceptions.UnprocessableEntityException exception
+	) {
+		return response(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage(), exception.errorCode());
 	}
 
 	@ExceptionHandler({
@@ -114,9 +121,16 @@ public class RestExceptionHandler {
 	}
 
 	private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message) {
+		return response(status, message, null);
+	}
+
+	private ResponseEntity<Map<String, Object>> response(HttpStatus status, String message, String errorCode) {
 		Map<String, Object> body = new LinkedHashMap<>();
 		body.put("status", status.value());
 		body.put("message", message);
+		if (errorCode != null && !errorCode.isBlank()) {
+			body.put("errorCode", errorCode);
+		}
 		body.put("timestamp", Instant.now().toString());
 		return ResponseEntity.status(status).body(body);
 	}
