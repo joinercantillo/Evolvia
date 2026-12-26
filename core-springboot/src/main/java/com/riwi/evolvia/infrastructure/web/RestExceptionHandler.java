@@ -77,7 +77,7 @@ public class RestExceptionHandler {
 	public ResponseEntity<Map<String, Object>> domainUnprocessable(
 			DomainExceptions.UnprocessableEntityException exception
 	) {
-		return response(HttpStatus.UNPROCESSABLE_ENTITY, exception.getMessage(), exception.errorCode());
+		return response(HttpStatus.UNPROCESSABLE_CONTENT, exception.getMessage(), exception.errorCode());
 	}
 
 	@ExceptionHandler({
