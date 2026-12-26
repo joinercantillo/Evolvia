@@ -31,6 +31,15 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'mediciones',
+    loadComponent: () =>
+      import('./features/measurements/measurements-page.component').then(
+        (m) => m.MeasurementsPageComponent,
+      ),
+    title: 'EvolvIA — Evolución Corporal',
+    canActivate: [authGuard],
+  },
+  {
     path: 'ejercicios',
     loadComponent: () =>
       import('./features/exercises/exercise-catalog-page.component').then(
