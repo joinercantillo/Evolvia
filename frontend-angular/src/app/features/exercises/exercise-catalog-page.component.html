@@ -1,0 +1,614 @@
+<section class="mx-auto flex w-full max-w-6xl flex-col gap-6" aria-labelledby="catalog-title">
+  <!-- Header aligned with EvolvIA Figma (#176:1186) -->
+  <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold tracking-wider text-primary uppercase">
+        Biblioteca verificada · Reglas v{{ rulesVersion() }}
+      </p>
+      <h1 id="catalog-title" class="mt-1 text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
+        Catálogo de Ejercicios
+      </h1>
+      <p class="mt-1 text-sm text-on-surface-variant">
+        Consulta técnica correcta, nivel de dificultad, contraindicaciones activas y alternativas seguras por entorno.
+      </p>
+    </div>
+
+    <div
+      class="inline-flex items-center gap-2 self-start rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2 text-xs text-on-surface sm:self-auto"
+      aria-live="polite"
+    >
+      <span
+        class="material-symbols-outlined text-base"
+        [class.text-tertiary]="activeLimitationsCount() > 0"
+        [class.text-secondary]="activeLimitationsCount() === 0"
+        aria-hidden="true"
+      >
+        {{ activeLimitationsCount() > 0 ? 'health_and_safety' : 'verified_user' }}
+      </span>
+      <span>
+        @if (activeLimitationsCount() > 0) {
+          {{ activeLimitationsCount() }} limitación(es) activa(s) evaluadas por el Core
+        } @else {
+          Sin limitaciones activas registradas
+        }
+      </span>
+    </div>
+  </header>
+
+  <!-- Safety & Disclaimer Banner -->
+  <div
+    role="note"
+    aria-label="Aviso de seguridad y contraindicaciones"
+    class="flex flex-col gap-2 rounded-2xl border border-outline-variant bg-surface-container-low p-4 text-xs text-on-surface-variant sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="flex items-start gap-2.5">
+      <span class="material-symbols-outlined mt-0.5 text-lg text-secondary" aria-hidden="true">shield</span>
+      <div>
+        <p class="font-medium text-on-surface">{{ disclaimer() }}</p>
+        <p class="mt-0.5">
+          Los filtros de búsqueda y equipo nunca desactivan ni alteran las reglas de contraindicación calculadas por el Core.
+        </p>
+      </div>
+    </div>
+    @if (blockedCountInPage() > 0) {
+      <span
+        class="inline-flex shrink-0 items-center gap-1 rounded-lg bg-error-container px-2.5 py-1 font-semibold text-on-error-container"
+      >
+        <span class="material-symbols-outlined text-sm" aria-hidden="true">block</span>
+        {{ blockedCountInPage() }} bloqueado(s) en esta página
+      </span>
+    }
+  </div>
+
+  <!-- Main Catalog Container (Figma #176:1276: rounded-2xl border 1px #262E3F) -->
+  <div class="flex flex-col gap-5 rounded-2xl border border-outline-variant bg-surface-container-low p-4 sm:p-5">
+    <!-- Filter & Search Form -->
+    <form
+      (ngSubmit)="applyFilters()"
+      class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-6"
+      aria-label="Filtros del catálogo de ejercicios"
+    >
+      <div class="sm:col-span-2 lg:col-span-2">
+        <label for="exercise-search" class="mb-1 block text-xs font-medium text-on-surface-variant">
+          Buscar ejercicio
+        </label>
+        <div class="relative">
+          <span
+            class="material-symbols-outlined pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-lg text-on-surface-variant"
+            aria-hidden="true"
+          >
+            search
+          </span>
+          <input
+            id="exercise-search"
+            name="search"
+            type="search"
+            maxlength="120"
+            [ngModel]="search()"
+            (ngModelChange)="onSearchChange($event)"
+            [attr.aria-invalid]="searchValidationError() !== null"
+            [attr.aria-describedby]="searchValidationError() ? 'exercise-search-error' : null"
+            placeholder="Buscar ejercicio, músculo o técnica..."
+            class="w-full rounded-xl border bg-surface-container py-2.5 pr-3 pl-10 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
+            [class.border-error]="searchValidationError() !== null"
+            [class.border-outline-variant]="searchValidationError() === null"
+          />
+        </div>
+        @if (searchValidationError()) {
+          <p id="exercise-search-error" role="alert" class="mt-1 text-xs text-on-error-container">
+            {{ searchValidationError() }}
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="filter-muscle" class="mb-1 block text-xs font-medium text-on-surface-variant">
+          Grupo muscular
+        </label>
+        <select
+          id="filter-muscle"
+          name="muscleGroup"
+          [ngModel]="muscleGroup()"
+          (ngModelChange)="muscleGroup.set($event); applyFilters()"
+          class="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+        >
+          <option value="">Todos</option>
+          @for (group of facets().muscleGroups; track group) {
+            <option [value]="group">{{ muscleGroupLabel(group) }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-difficulty" class="mb-1 block text-xs font-medium text-on-surface-variant">
+          Dificultad
+        </label>
+        <select
+          id="filter-difficulty"
+          name="difficulty"
+          [ngModel]="difficulty()"
+          (ngModelChange)="difficulty.set($event); applyFilters()"
+          class="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+        >
+          <option value="">Todas</option>
+          @for (level of facets().difficultyLevels; track level) {
+            <option [value]="level">{{ difficultyLabel(level) }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-environment" class="mb-1 block text-xs font-medium text-on-surface-variant">
+          Entorno
+        </label>
+        <select
+          id="filter-environment"
+          name="environment"
+          [ngModel]="environment()"
+          (ngModelChange)="environment.set($event); applyFilters()"
+          class="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+        >
+          <option value="">Todos</option>
+          @for (env of facets().environments; track env) {
+            <option [value]="env">{{ environmentLabel(env) }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="filter-equipment" class="mb-1 block text-xs font-medium text-on-surface-variant">
+          Equipo
+        </label>
+        <select
+          id="filter-equipment"
+          name="equipment"
+          [ngModel]="equipment()"
+          (ngModelChange)="equipment.set($event); applyFilters()"
+          class="w-full rounded-xl border border-outline-variant bg-surface-container px-3 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+        >
+          <option value="">Todos</option>
+          @for (eq of facets().equipments; track eq) {
+            <option [value]="eq">{{ equipmentLabel(eq) }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-6">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por estado de seguridad">
+          <span class="text-xs font-medium text-on-surface-variant">Elegibilidad:</span>
+          <button
+            type="button"
+            (click)="eligibility.set('ALL'); applyFilters()"
+            [attr.aria-pressed]="eligibility() === 'ALL'"
+            class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+            [class.border-primary]="eligibility() === 'ALL'"
+            [class.bg-primary-container]="eligibility() === 'ALL'"
+            [class.text-primary]="eligibility() === 'ALL'"
+            [class.border-outline-variant]="eligibility() !== 'ALL'"
+            [class.bg-surface-container]="eligibility() !== 'ALL'"
+            [class.text-on-surface-variant]="eligibility() !== 'ALL'"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            (click)="eligibility.set('ALLOWED'); applyFilters()"
+            [attr.aria-pressed]="eligibility() === 'ALLOWED'"
+            class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+            [class.border-secondary]="eligibility() === 'ALLOWED'"
+            [class.bg-secondary-container]="eligibility() === 'ALLOWED'"
+            [class.text-secondary]="eligibility() === 'ALLOWED'"
+            [class.border-outline-variant]="eligibility() !== 'ALLOWED'"
+            [class.bg-surface-container]="eligibility() !== 'ALLOWED'"
+            [class.text-on-surface-variant]="eligibility() !== 'ALLOWED'"
+          >
+            Permitidos
+          </button>
+          <button
+            type="button"
+            (click)="eligibility.set('BLOCKED'); applyFilters()"
+            [attr.aria-pressed]="eligibility() === 'BLOCKED'"
+            class="rounded-lg border px-3 py-1.5 text-xs font-semibold transition"
+            [class.border-error]="eligibility() === 'BLOCKED'"
+            [class.bg-error-container]="eligibility() === 'BLOCKED'"
+            [class.text-on-error-container]="eligibility() === 'BLOCKED'"
+            [class.border-outline-variant]="eligibility() !== 'BLOCKED'"
+            [class.bg-surface-container]="eligibility() !== 'BLOCKED'"
+            [class.text-on-surface-variant]="eligibility() !== 'BLOCKED'"
+          >
+            Bloqueados
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="submit"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary transition hover:opacity-90"
+          >
+            <span class="material-symbols-outlined text-base" aria-hidden="true">search</span>
+            Buscar
+          </button>
+          @if (hasActiveFilters()) {
+            <button
+              type="button"
+              (click)="clearFilters()"
+              class="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-xs font-medium text-on-surface-variant transition hover:text-on-surface"
+            >
+              <span class="material-symbols-outlined text-base" aria-hidden="true">restart_alt</span>
+              Limpiar
+            </button>
+          }
+        </div>
+      </div>
+    </form>
+
+    <!-- Error State -->
+    @if (error()) {
+      <div
+        role="alert"
+        class="flex items-center justify-between gap-3 rounded-xl border border-error/40 bg-error-container p-4 text-sm text-on-error-container"
+      >
+        <div class="flex items-center gap-2">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">error</span>
+          <span>{{ error() }}</span>
+        </div>
+        <button
+          type="button"
+          (click)="loadCatalog()"
+          class="rounded-lg border border-on-error-container/40 px-3 py-1 text-xs font-semibold hover:bg-error/20"
+        >
+          Reintentar
+        </button>
+      </div>
+    }
+
+    <!-- Loading State -->
+    @if (loading()) {
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-busy="true" aria-label="Cargando ejercicios">
+        @for (placeholder of [1, 2, 3, 4, 5, 6]; track placeholder) {
+          <div class="h-80 animate-pulse rounded-2xl border border-outline-variant bg-surface-container p-4">
+            <div class="h-36 rounded-xl bg-surface-container-high"></div>
+            <div class="mt-4 h-4 w-2/3 rounded bg-surface-container-high"></div>
+            <div class="mt-2 h-3 w-full rounded bg-surface-container-high"></div>
+            <div class="mt-4 h-8 w-1/2 rounded-lg bg-surface-container-high"></div>
+          </div>
+        }
+      </div>
+    } @else if (items().length === 0) {
+      <!-- Empty State -->
+      <div
+        class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-outline-variant bg-surface-container p-10 text-center"
+        aria-live="polite"
+      >
+        <span class="material-symbols-outlined text-4xl text-on-surface-variant" aria-hidden="true">fitness_center</span>
+        <h2 class="mt-3 text-base font-semibold text-on-surface">No se encontraron ejercicios</h2>
+        <p class="mt-1 max-w-md text-xs text-on-surface-variant">
+          Prueba ajustando los filtros de grupo muscular, dificultad, entorno o equipo.
+        </p>
+        @if (hasActiveFilters()) {
+          <button
+            type="button"
+            (click)="clearFilters()"
+            class="mt-4 rounded-xl bg-primary px-4 py-2 text-xs font-semibold text-on-primary"
+          >
+            Mostrar todo el catálogo
+          </button>
+        }
+      </div>
+    } @else {
+      <!-- Exercise Cards Grid -->
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3" aria-live="polite">
+        @for (item of items(); track item.id) {
+          <article
+            class="flex flex-col overflow-hidden rounded-2xl border bg-surface-container transition hover:border-primary/50"
+            [class.border-error/50]="!item.allowed"
+            [class.border-outline-variant]="item.allowed"
+          >
+            <!-- Visual resource or accessible textual fallback -->
+            <div class="relative aspect-16/9 w-full overflow-hidden border-b border-outline-variant bg-surface-dim">
+              @if (canRenderVisual(item)) {
+                <img
+                  [src]="item.media.url!"
+                  [alt]="item.media.altText"
+                  (error)="markMediaBroken(item.id)"
+                  loading="lazy"
+                  class="h-full w-full object-cover"
+                />
+              } @else {
+                <div
+                  class="flex h-full w-full flex-col justify-between p-4"
+                  role="img"
+                  [attr.aria-label]="item.media.altText"
+                >
+                  <div class="flex items-center gap-2 text-xs font-semibold text-info">
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">description</span>
+                    <span>Alternativa textual accesible</span>
+                  </div>
+                  <p class="line-clamp-3 text-xs leading-relaxed text-on-surface-variant">
+                    {{ item.media.altText }}
+                  </p>
+                </div>
+              }
+
+              <!-- Eligibility Badge -->
+              <span
+                class="absolute top-3 right-3 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold shadow-sm"
+                [class.bg-secondary-container]="item.allowed"
+                [class.text-secondary]="item.allowed"
+                [class.bg-error-container]="!item.allowed"
+                [class.text-on-error-container]="!item.allowed"
+              >
+                <span class="material-symbols-outlined text-sm" aria-hidden="true">
+                  {{ item.allowed ? 'check_circle' : 'block' }}
+                </span>
+                {{ item.allowed ? 'Permitido' : 'Bloqueado' }}
+              </span>
+            </div>
+
+            <!-- Card Body -->
+            <div class="flex flex-1 flex-col gap-3 p-4">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <h2 class="text-base font-semibold text-on-surface">{{ item.name }}</h2>
+                  <p class="mt-0.5 text-xs text-on-surface-variant">
+                    {{ environmentLabel(item.environment) }} · {{ equipmentLabel(item.equipment) }}
+                  </p>
+                </div>
+                <span class="shrink-0 rounded-lg bg-surface-container-high px-2.5 py-1 text-xs font-medium text-on-surface-variant">
+                  {{ muscleGroupLabel(item.muscleGroup) }}
+                </span>
+              </div>
+
+              <!-- 3-Bar Difficulty Meter aligned with Figma (#176:1323) -->
+              <div class="flex items-center gap-2">
+                <div class="flex items-center gap-1" aria-hidden="true">
+                  @for (bar of [1, 2, 3]; track bar) {
+                    <span
+                      class="h-2 w-4 rounded-full"
+                      [class.bg-secondary]="bar <= difficultyBars(item.difficultyLevel) && item.difficultyLevel === 'PRINCIPIANTE'"
+                      [class.bg-tertiary]="bar <= difficultyBars(item.difficultyLevel) && item.difficultyLevel === 'INTERMEDIO'"
+                      [class.bg-error]="bar <= difficultyBars(item.difficultyLevel) && item.difficultyLevel === 'AVANZADO'"
+                      [class.bg-surface-container-highest]="bar > difficultyBars(item.difficultyLevel)"
+                    ></span>
+                  }
+                </div>
+                <span
+                  class="rounded-lg px-2 py-0.5 text-xs font-semibold"
+                  [class.bg-secondary-container]="item.difficultyLevel === 'PRINCIPIANTE'"
+                  [class.text-secondary]="item.difficultyLevel === 'PRINCIPIANTE'"
+                  [class.bg-tertiary-container]="item.difficultyLevel === 'INTERMEDIO'"
+                  [class.text-tertiary]="item.difficultyLevel === 'INTERMEDIO'"
+                  [class.bg-error-container]="item.difficultyLevel === 'AVANZADO'"
+                  [class.text-on-error-container]="item.difficultyLevel === 'AVANZADO'"
+                >
+                  {{ difficultyLabel(item.difficultyLevel) }}
+                </span>
+              </div>
+
+              @if (item.description) {
+                <p class="line-clamp-2 text-xs leading-relaxed text-on-surface-variant">
+                  {{ item.description }}
+                </p>
+              }
+
+              <!-- Blocked Contraindication Alert -->
+              @if (!item.allowed && item.blockReasons.length > 0) {
+                <div
+                  role="alert"
+                  class="rounded-xl border border-error/35 bg-error-container/80 p-2.5 text-xs text-on-error-container"
+                >
+                  <p class="font-semibold">Contraindicado para tu perfil:</p>
+                  <p class="mt-0.5 leading-snug">{{ item.blockReasons[0].message }}</p>
+                </div>
+              }
+
+              <!-- Provenance & License -->
+              <p class="mt-auto text-[11px] text-on-surface-variant">
+                Fuente: {{ item.media.source || 'EvolvIA' }} · Licencia: {{ item.media.license || 'Uso educativo interno' }}
+              </p>
+
+              <!-- Action Button ("Ver técnica" from Figma #177:4124) -->
+              <button
+                type="button"
+                (click)="openDetail(item.id)"
+                class="inline-flex w-full items-center justify-center gap-1.5 rounded-xl border border-outline-variant bg-surface-container-high px-3.5 py-2 text-xs font-semibold text-on-surface transition hover:border-primary hover:text-primary"
+              >
+                <span class="material-symbols-outlined text-base" aria-hidden="true">visibility</span>
+                Ver técnica y alternativas
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+
+    <!-- Footer Count & Pagination (Figma #176:1549) -->
+    <footer
+      class="flex flex-col items-center justify-between gap-3 border-t border-outline-variant pt-4 text-xs text-on-surface-variant sm:flex-row"
+    >
+      <p class="tabular-nums">{{ displayRangeText() }}</p>
+      <nav aria-label="Paginación del catálogo" class="flex items-center gap-2">
+        <button
+          type="button"
+          (click)="previousPage()"
+          [disabled]="page() === 0 || loading()"
+          class="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-container px-3 py-1.5 font-medium text-on-surface transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_left</span>
+          Anterior
+        </button>
+        <span class="px-2 tabular-nums">
+          Página {{ totalPages() === 0 ? 0 : page() + 1 }} de {{ totalPages() }}
+        </span>
+        <button
+          type="button"
+          (click)="nextPage()"
+          [disabled]="page() + 1 >= totalPages() || loading()"
+          class="inline-flex items-center gap-1 rounded-xl border border-outline-variant bg-surface-container px-3 py-1.5 font-medium text-on-surface transition hover:border-primary disabled:cursor-not-allowed disabled:opacity-40"
+        >
+          Siguiente
+          <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
+        </button>
+      </nav>
+    </footer>
+  </div>
+</section>
+
+<!-- Detail Modal -->
+@if (detailOpen()) {
+  <div
+    class="fixed inset-0 z-50 flex items-center justify-center bg-surface-dim/80 p-4 backdrop-blur-xs"
+    (click)="closeDetail()"
+  >
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="detail-modal-title"
+      class="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border border-outline-variant bg-surface-container-low p-5 shadow-2xl sm:p-6"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="flex items-start justify-between gap-4 border-b border-outline-variant pb-4">
+        <div>
+          <p class="text-xs font-semibold tracking-wider text-primary uppercase">Ficha técnica del ejercicio</p>
+          <h2 id="detail-modal-title" class="mt-1 text-xl font-bold text-on-surface">
+            {{ selectedDetail()?.exercise?.name || 'Cargando ficha...' }}
+          </h2>
+        </div>
+        <button
+          type="button"
+          (click)="closeDetail()"
+          aria-label="Cerrar ficha técnica"
+          class="rounded-xl border border-outline-variant bg-surface-container p-2 text-on-surface-variant transition hover:text-on-surface"
+        >
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      @if (detailLoading()) {
+        <div class="py-12 text-center text-sm text-on-surface-variant" aria-busy="true">
+          Cargando técnica y alternativas seguras...
+        </div>
+      } @else if (detailError()) {
+        <div role="alert" class="mt-4 rounded-xl bg-error-container p-4 text-sm text-on-error-container">
+          {{ detailError() }}
+        </div>
+      } @else if (selectedDetail(); as detail) {
+        <div class="mt-5 flex flex-col gap-5">
+          <!-- Visual / Fallback -->
+          <div class="overflow-hidden rounded-xl border border-outline-variant bg-surface-dim">
+            @if (canRenderVisual(detail.exercise)) {
+              <img
+                [src]="detail.exercise.media.url!"
+                [alt]="detail.exercise.media.altText"
+                (error)="markMediaBroken(detail.exercise.id)"
+                class="max-h-60 w-full object-contain"
+              />
+            } @else {
+              <div class="p-4">
+                <p class="text-xs font-semibold text-info">Alternativa textual accesible</p>
+                <p class="mt-1 text-sm text-on-surface">{{ detail.exercise.media.altText }}</p>
+              </div>
+            }
+            <div class="flex flex-wrap items-center justify-between gap-2 border-t border-outline-variant bg-surface-container px-4 py-2 text-xs text-on-surface-variant">
+              <span>Procedencia: {{ detail.exercise.media.source || 'EvolvIA' }}</span>
+              <span>Licencia: {{ detail.exercise.media.license || 'Uso educativo interno' }}</span>
+            </div>
+          </div>
+
+          <!-- Metadata Badges -->
+          <div class="flex flex-wrap items-center gap-2 text-xs">
+            <span
+              class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-semibold"
+              [class.bg-secondary-container]="detail.exercise.allowed"
+              [class.text-secondary]="detail.exercise.allowed"
+              [class.bg-error-container]="!detail.exercise.allowed"
+              [class.text-on-error-container]="!detail.exercise.allowed"
+            >
+              {{ detail.exercise.allowed ? 'Permitido' : 'Bloqueado por seguridad' }}
+            </span>
+            <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-on-surface">
+              {{ muscleGroupLabel(detail.exercise.muscleGroup) }}
+            </span>
+            <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-on-surface">
+              {{ difficultyLabel(detail.exercise.difficultyLevel) }}
+            </span>
+            <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-on-surface">
+              {{ environmentLabel(detail.exercise.environment) }}
+            </span>
+            <span class="rounded-lg bg-surface-container-high px-2.5 py-1 text-on-surface">
+              {{ equipmentLabel(detail.exercise.equipment) }}
+            </span>
+          </div>
+
+          <!-- Block Reasons -->
+          @if (!detail.exercise.allowed && detail.exercise.blockReasons.length > 0) {
+            <div role="alert" class="rounded-xl border border-error/40 bg-error-container p-4 text-xs text-on-error-container">
+              <p class="font-semibold">Motivos de contraindicación (Core v{{ detail.rulesVersion }}):</p>
+              <ul class="mt-2 list-disc space-y-1 pl-4">
+                @for (reason of detail.exercise.blockReasons; track reason.code + reason.message) {
+                  <li>
+                    <span class="font-mono text-[11px]">{{ reason.code }}</span> — {{ reason.message }}
+                  </li>
+                }
+              </ul>
+            </div>
+          }
+
+          <!-- Description & Technique -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div class="rounded-xl border border-outline-variant bg-surface-container p-4">
+              <h3 class="text-xs font-semibold tracking-wider text-on-surface-variant uppercase">Descripción</h3>
+              <p class="mt-2 text-sm leading-relaxed text-on-surface">
+                {{ detail.exercise.description || 'Sin descripción registrada.' }}
+              </p>
+            </div>
+            <div class="rounded-xl border border-outline-variant bg-surface-container p-4">
+              <h3 class="text-xs font-semibold tracking-wider text-primary uppercase">Técnica correcta</h3>
+              <p class="mt-2 text-sm leading-relaxed text-on-surface">
+                {{ detail.exercise.correctTechnique || 'Sigue las indicaciones de tu entrenador.' }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Safe Alternatives by Environment -->
+          <div class="rounded-xl border border-outline-variant bg-surface-container p-4">
+            <h3 class="text-sm font-semibold text-on-surface">Alternativas seguras por entorno</h3>
+            <p class="mt-0.5 text-xs text-on-surface-variant">
+              Solo se muestran ejercicios evaluados como permitidos por el Core; nunca se sugieren ejercicios contraindicados.
+            </p>
+
+            <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+              @for (group of detail.alternativesByEnvironment; track group.environment) {
+                <div class="rounded-xl border border-outline-variant bg-surface-container-low p-3">
+                  <p class="text-xs font-semibold text-on-surface">{{ environmentLabel(group.environment) }}</p>
+                  @if (group.available && group.alternatives.length > 0) {
+                    <ul class="mt-2 space-y-2">
+                      @for (alt of group.alternatives; track alt.id) {
+                        <li>
+                          <button
+                            type="button"
+                            (click)="openDetail(alt.id)"
+                            class="w-full rounded-lg border border-outline-variant bg-surface-container p-2 text-left transition hover:border-secondary"
+                          >
+                            <p class="text-xs font-semibold text-secondary">{{ alt.name }}</p>
+                            <p class="mt-0.5 text-[11px] text-on-surface-variant">
+                              {{ difficultyLabel(alt.difficultyLevel) }} · {{ equipmentLabel(alt.equipment) }}
+                            </p>
+                          </button>
+                        </li>
+                      }
+                    </ul>
+                  } @else {
+                    <p class="mt-2 text-xs text-on-surface-variant">
+                      Sin alternativa segura disponible en este entorno para tus limitaciones activas.
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+    </div>
+  </div>
+}

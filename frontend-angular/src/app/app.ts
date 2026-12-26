@@ -28,6 +28,7 @@ export class App {
     { path: '/perfil', label: 'Mi Perfil Físico y Salud', icon: 'person' },
     { path: '/objetivos', label: 'Mis Objetivos', icon: 'track_changes' },
     { path: '/mediciones', label: 'Evolución Corporal', icon: 'monitoring' },
+    { path: '/ejercicios', label: 'Catálogo de Ejercicios', icon: 'fitness_center' },
     { path: '/privacidad', label: 'Privacidad y Datos', icon: 'shield_lock' },
   ] as const;
 

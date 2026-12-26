@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180" role="img" aria-label="Sentadilla con salto">
+  <rect width="320" height="180" rx="12" fill="#0F131B"/>
+  <line x1="40" y1="150" x2="280" y2="150" stroke="#262E3F" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="160" cy="48" r="11" fill="#F8FAFC"/>
+  <path d="M160 61 L160 98 M160 72 L134 52 M160 72 L186 52 M160 98 L142 126 M160 98 L178 126" fill="none" stroke="#FF5A5F" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M120 126 L120 82 M112 90 L120 82 L128 90 M200 126 L200 82 M192 90 L200 82 L208 90" fill="none" stroke="#F59E0B" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="24" y="30" fill="#94A3B8" font-family="sans-serif" font-size="11" font-weight="600">PIERNAS · PLIOMÉTRICO</text>
+</svg>

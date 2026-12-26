@@ -35,7 +35,14 @@ public class ExerciseRepositoryAdapter implements ExerciseRepositoryPort {
 				entity.getMuscleGroup(),
 				entity.getDifficultyLevel(),
 				entity.getDescription(),
-				entity.getCorrectTechnique()
+				entity.getCorrectTechnique(),
+				entity.getEquipment(),
+				entity.getEnvironment(),
+				entity.getMediaUrl(),
+				entity.getMediaType(),
+				entity.getMediaAltText(),
+				entity.getMediaSource(),
+				entity.getMediaLicense()
 		);
 	}
 }

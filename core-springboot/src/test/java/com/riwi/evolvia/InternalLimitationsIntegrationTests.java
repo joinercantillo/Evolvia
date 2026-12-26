@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -151,9 +153,10 @@ class InternalLimitationsIntegrationTests {
 				.andReturn();
 		JsonNode evalMildJson = read(evalMild);
 		assertThat(evalMildJson.get("rulesVersion").asText()).isEqualTo("1.0.0");
-		assertThat(evalMildJson.get("allowedExercises")).hasSize(2);
-		assertThat(evalMildJson.get("blockedExercises")).hasSize(1);
-		assertThat(evalMildJson.get("blockedExercises").get(0).get("exerciseId").asInt()).isEqualTo(2);
+		List<Integer> allowedIds = extractExerciseIds(evalMildJson.get("allowedExercises"));
+		List<Integer> blockedIds = extractExerciseIds(evalMildJson.get("blockedExercises"));
+		assertThat(allowedIds).contains(1, 3);
+		assertThat(blockedIds).contains(2);
 
 		// 4. Atleta A actualiza severidad a SEVERA -> ejercicio 1 (glúteos) deja de ser seguro y se invalida recomendacion_ia
 		MvcResult updatedRes = mockMvc.perform(patch("/internal/users/" + athleteA + "/limitations/" + limitationId)
@@ -241,5 +244,13 @@ class InternalLimitationsIntegrationTests {
 
 	private JsonNode read(MvcResult result) throws Exception {
 		return objectMapper.readTree(result.getResponse().getContentAsByteArray());
+	}
+
+	private List<Integer> extractExerciseIds(JsonNode exercisesNode) {
+		List<Integer> ids = new ArrayList<>();
+		for (JsonNode item : exercisesNode) {
+			ids.add(item.get("exerciseId").asInt());
+		}
+		return ids;
 	}
 }
