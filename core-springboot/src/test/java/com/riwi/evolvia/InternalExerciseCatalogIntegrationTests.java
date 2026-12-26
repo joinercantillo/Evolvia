@@ -72,8 +72,8 @@ class InternalExerciseCatalogIntegrationTests {
 				.andReturn();
 
 		JsonNode json = objectMapper.readTree(res.getResponse().getContentAsByteArray());
-		assertThat(json.get("rulesVersion").asText()).isEqualTo("1.0.0");
-		assertThat(json.get("disclaimer").asText()).contains("no constituye diagnóstico");
+		assertThat(json.get("rulesVersion").asString()).isEqualTo("1.0.0");
+		assertThat(json.get("disclaimer").asString()).contains("no constituye diagnóstico");
 		assertThat(json.get("totalElements").asInt()).isGreaterThanOrEqualTo(12);
 		assertThat(json.get("items")).hasSize(6);
 		assertThat(json.get("facets").get("environments")).hasSize(3);
@@ -91,11 +91,11 @@ class InternalExerciseCatalogIntegrationTests {
 		JsonNode legsJson = objectMapper.readTree(legsRes.getResponse().getContentAsByteArray());
 		JsonNode jumpSquat = findById(legsJson.get("items"), 2);
 		assertThat(jumpSquat).isNotNull();
-		assertThat(jumpSquat.get("eligibilityStatus").asText()).isEqualTo("BLOQUEADO");
+		assertThat(jumpSquat.get("eligibilityStatus").asString()).isEqualTo("BLOQUEADO");
 		assertThat(jumpSquat.get("allowed").asBoolean()).isFalse();
 		assertThat(jumpSquat.get("blockReasons")).isNotEmpty();
-		assertThat(jumpSquat.get("media").get("license").asText()).isEqualTo("CC BY 4.0");
-		assertThat(jumpSquat.get("media").get("altText").asText()).isNotBlank();
+		assertThat(jumpSquat.get("media").get("license").asString()).isEqualTo("CC BY 4.0");
+		assertThat(jumpSquat.get("media").get("altText").asString()).isNotBlank();
 	}
 
 	@Test
@@ -129,9 +129,9 @@ class InternalExerciseCatalogIntegrationTests {
 
 		JsonNode fallback = objectMapper.readTree(fallbackRes.getResponse().getContentAsByteArray());
 		assertThat(fallback.get("exercise").get("media").get("url").isNull()).isTrue();
-		assertThat(fallback.get("exercise").get("media").get("altText").asText()).isNotBlank();
-		assertThat(fallback.get("exercise").get("media").get("source").asText()).isNotBlank();
-		assertThat(fallback.get("exercise").get("media").get("license").asText()).isEqualTo("CC BY 4.0");
+		assertThat(fallback.get("exercise").get("media").get("altText").asString()).isNotBlank();
+		assertThat(fallback.get("exercise").get("media").get("source").asString()).isNotBlank();
+		assertThat(fallback.get("exercise").get("media").get("license").asString()).isEqualTo("CC BY 4.0");
 	}
 
 	private JsonNode findById(JsonNode items, int id) {

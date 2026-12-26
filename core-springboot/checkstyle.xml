@@ -22,5 +22,17 @@
 		<module name="DefaultComesLast"/>
 		<module name="UpperEll"/>
 		<module name="PackageDeclaration"/>
+		<module name="RegexpSinglelineJava">
+			<property name="id" value="ForbiddenDeprecatedAsText"/>
+			<property name="format" value="\.asText\("/>
+			<property name="ignoreComments" value="true"/>
+			<property name="message" value="No usar JsonNode.asText() (obsoleto en Jackson 3); usar .asString()."/>
+		</module>
+		<module name="RegexpSinglelineJava">
+			<property name="id" value="ForbiddenDeprecatedUnprocessableEntity"/>
+			<property name="format" value="HttpStatus\.UNPROCESSABLE_ENTITY\b"/>
+			<property name="ignoreComments" value="true"/>
+			<property name="message" value="No usar HttpStatus.UNPROCESSABLE_ENTITY (obsoleto en Spring Framework 7); usar HttpStatus.UNPROCESSABLE_CONTENT."/>
+		</module>
 	</module>
 </module>
