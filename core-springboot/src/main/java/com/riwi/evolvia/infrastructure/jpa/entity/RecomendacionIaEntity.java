@@ -21,8 +21,11 @@ public class RecomendacionIaEntity {
 	@Column(name = "entrenador_id")
 	private Integer trainerId;
 
-	@Column(name = "limitacion_id", nullable = false)
+	@Column(name = "limitacion_id")
 	private Integer limitationId;
+
+	@Column(name = "programa_id")
+	private Integer programId;
 
 	@Column(name = "ejercicio_id", nullable = false)
 	private Integer exerciseId;
@@ -50,6 +53,8 @@ public class RecomendacionIaEntity {
 	public void setTrainerId(Integer trainerId) { this.trainerId = trainerId; }
 	public Integer getLimitationId() { return limitationId; }
 	public void setLimitationId(Integer limitationId) { this.limitationId = limitationId; }
+	public Integer getProgramId() { return programId; }
+	public void setProgramId(Integer programId) { this.programId = programId; }
 	public Integer getExerciseId() { return exerciseId; }
 	public void setExerciseId(Integer exerciseId) { this.exerciseId = exerciseId; }
 	public String getSuggestedAction() { return suggestedAction; }

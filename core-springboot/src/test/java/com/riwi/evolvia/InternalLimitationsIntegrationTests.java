@@ -106,8 +106,8 @@ class InternalLimitationsIntegrationTests {
 
 		JsonNode created = read(createdRes);
 		int limitationId = created.get("id").asInt();
-		assertThat(created.get("status").asText()).isEqualTo("ACTIVA");
-		assertThat(created.get("disclaimer").asText()).contains("no constituye diagnóstico");
+		assertThat(created.get("status").asString()).isEqualTo("ACTIVA");
+		assertThat(created.get("disclaimer").asString()).contains("no constituye diagnóstico");
 
 		// 2. Propiedad: Atleta B no puede leer ni modificar limitaciones ni allowlist de Atleta A
 		mockMvc.perform(get("/internal/users/" + athleteA + "/limitations")
@@ -152,7 +152,7 @@ class InternalLimitationsIntegrationTests {
 				.andExpect(status().isOk())
 				.andReturn();
 		JsonNode evalMildJson = read(evalMild);
-		assertThat(evalMildJson.get("rulesVersion").asText()).isEqualTo("1.0.0");
+		assertThat(evalMildJson.get("rulesVersion").asString()).isEqualTo("1.0.0");
 		List<Integer> allowedIds = extractExerciseIds(evalMildJson.get("allowedExercises"));
 		List<Integer> blockedIds = extractExerciseIds(evalMildJson.get("blockedExercises"));
 		assertThat(allowedIds).contains(1, 3);
@@ -168,7 +168,7 @@ class InternalLimitationsIntegrationTests {
 				.andExpect(status().isOk())
 				.andReturn();
 		JsonNode updatedJson = read(updatedRes);
-		assertThat(updatedJson.get("severity").asText()).isEqualTo("SEVERA");
+		assertThat(updatedJson.get("severity").asString()).isEqualTo("SEVERA");
 		assertThat(updatedJson.get("invalidatedRecommendations").asInt()).isEqualTo(1);
 
 		String recStatus = jdbcTemplate.queryForObject(

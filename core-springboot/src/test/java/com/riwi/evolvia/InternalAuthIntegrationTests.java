@@ -97,7 +97,7 @@ class InternalAuthIntegrationTests {
 		MvcResult result = mockMvc.perform(post("/internal/auth/register").header("X-Internal-API-Key", API_KEY)
 				.contentType(MediaType.APPLICATION_JSON).content(registerJson(email, password, null)))
 				.andExpect(status().isCreated()).andReturn();
-		assertThat(read(result, "id").asText()).isNotBlank();
+		assertThat(read(result, "id").asString()).isNotBlank();
 
 		String storedHash = jdbcTemplate.queryForObject(
 				"SELECT password_hash FROM usuario WHERE email = ?", String.class, email);
@@ -169,7 +169,7 @@ class InternalAuthIntegrationTests {
 		JsonNode wrongBody = objectMapper.readTree(wrong.getResponse().getContentAsByteArray());
 		JsonNode missingBody = objectMapper.readTree(missing.getResponse().getContentAsByteArray());
 		assertThat(missingBody.get("status").asInt()).isEqualTo(wrongBody.get("status").asInt());
-		assertThat(missingBody.get("message").asText()).isEqualTo(wrongBody.get("message").asText());
+		assertThat(missingBody.get("message").asString()).isEqualTo(wrongBody.get("message").asString());
 		assertThat(missingBody.has("timestamp")).isTrue();
 		assertThat(wrongBody.has("timestamp")).isTrue();
 
@@ -178,9 +178,9 @@ class InternalAuthIntegrationTests {
 				.content("{\"email\":\"" + email + "\",\"password\":\"Password123!\"}"))
 				.andExpect(status().isOk()).andReturn();
 		JsonNode login = read(ok);
-		assertThat(login.get("userId").asText()).isNotBlank();
-		assertThat(login.get("role").asText()).isNotBlank();
-		assertThat(login.get("refreshToken").asText()).isNotBlank();
+		assertThat(login.get("userId").asString()).isNotBlank();
+		assertThat(login.get("role").asString()).isNotBlank();
+		assertThat(login.get("refreshToken").asString()).isNotBlank();
 
 		String inactiveEmail = uniqueEmail();
 		register(inactiveEmail, "Password123!");
@@ -204,7 +204,7 @@ class InternalAuthIntegrationTests {
 		JsonNode utf8TooManyBytesBody = objectMapper.readTree(
 				utf8TooManyBytes.getResponse().getContentAsByteArray());
 		assertThat(utf8TooManyBytesBody.get("status").asInt()).isEqualTo(wrongBody.get("status").asInt());
-		assertThat(utf8TooManyBytesBody.get("message").asText()).isEqualTo(wrongBody.get("message").asText());
+		assertThat(utf8TooManyBytesBody.get("message").asString()).isEqualTo(wrongBody.get("message").asString());
 	}
 
 	@Test
@@ -215,7 +215,7 @@ class InternalAuthIntegrationTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"Password123!\"}"))
 				.andExpect(status().isOk()).andReturn();
-		String token = read(login, "refreshToken").asText();
+		String token = read(login, "refreshToken").asString();
 		String hash = sha256(token);
 		Map<String, Object> row = jdbcTemplate.queryForMap(
 				"SELECT token_hash, creado_en, expira_en FROM refresh_token r JOIN usuario u ON u.id=r.usuario_id WHERE u.email=?",
@@ -352,14 +352,14 @@ class InternalAuthIntegrationTests {
 				.contentType(MediaType.APPLICATION_JSON)
 				.content("{\"email\":\"" + email + "\",\"password\":\"" + password + "\"}"))
 				.andExpect(status().isOk()).andReturn();
-		return read(result, "refreshToken").asText();
+		return read(result, "refreshToken").asString();
 	}
 
 	private String refresh(String token) throws Exception {
 		MvcResult result = mockMvc.perform(post("/internal/auth/refresh").header("X-Internal-API-Key", API_KEY)
 				.contentType(MediaType.APPLICATION_JSON).content("{\"refreshToken\":\"" + token + "\"}"))
 				.andExpect(status().isOk()).andReturn();
-		return read(result, "refreshToken").asText();
+		return read(result, "refreshToken").asString();
 	}
 
 	private String registerJson(String email, String password, String role) {

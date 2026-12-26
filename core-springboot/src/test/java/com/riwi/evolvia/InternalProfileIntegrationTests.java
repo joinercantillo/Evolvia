@@ -114,12 +114,12 @@ class InternalProfileIntegrationTests {
 
 		JsonNode json = readJson(result);
 		assertThat(json.get("onboardingCompleted").asBoolean()).isTrue();
-		assertThat(json.get("user").get("gender").asText()).isEqualTo("Femenino");
+		assertThat(json.get("user").get("gender").asString()).isEqualTo("Femenino");
 		assertThat(json.get("physicalProfile").get("heightCm").asDouble()).isEqualTo(165.5);
 		assertThat(json.get("physicalProfile").get("weightKg").asDouble()).isEqualTo(68.2);
-		assertThat(json.get("physicalProfile").get("activityLevel").asText()).isEqualTo("MODERADA");
+		assertThat(json.get("physicalProfile").get("activityLevel").asString()).isEqualTo("MODERADA");
 		assertThat(json.get("objectives").size()).isEqualTo(1);
-		assertThat(json.get("objectives").get(0).get("status").asText()).isEqualTo("ACTIVO");
+		assertThat(json.get("objectives").get(0).get("status").asString()).isEqualTo("ACTIVO");
 
 		Map<String, Object> userRow = jdbcTemplate.queryForMap(
 				"SELECT nombre, fecha_nacimiento, genero FROM usuario WHERE id = ?",
@@ -217,7 +217,7 @@ class InternalProfileIntegrationTests {
 						.content(patchPayload))
 				.andExpect(status().isOk())
 				.andReturn();
-		assertThat(readJson(patchResult).get("user").get("name").asText()).isEqualTo("Atleta Uno Editado");
+		assertThat(readJson(patchResult).get("user").get("name").asString()).isEqualTo("Atleta Uno Editado");
 
 		MvcResult createObjResult = mockMvc.perform(post("/internal/users/" + ownerId + "/objectives")
 						.header("X-Internal-API-Key", API_KEY)
@@ -231,7 +231,7 @@ class InternalProfileIntegrationTests {
 								""".formatted(LocalDate.now().plusMonths(4))))
 				.andExpect(status().isCreated())
 				.andReturn();
-		String objectiveId = readJson(createObjResult).get("id").asText();
+		String objectiveId = readJson(createObjResult).get("id").asString();
 
 		// Otro usuario no puede editar ni eliminar el objetivo de ownerId
 		mockMvc.perform(put("/internal/users/" + otherUserId + "/objectives/" + objectiveId)
@@ -262,7 +262,7 @@ class InternalProfileIntegrationTests {
 								"""))
 				.andExpect(status().isOk())
 				.andReturn();
-		assertThat(readJson(updateRes).get("status").asText()).isEqualTo("COMPLETADO");
+		assertThat(readJson(updateRes).get("status").asString()).isEqualTo("COMPLETADO");
 
 		mockMvc.perform(delete("/internal/users/" + ownerId + "/objectives/" + objectiveId)
 						.header("X-Internal-API-Key", API_KEY))
@@ -289,7 +289,7 @@ class InternalProfileIntegrationTests {
 						.content(body))
 				.andExpect(status().isCreated())
 				.andReturn();
-		return readJson(res).get("id").asText();
+		return readJson(res).get("id").asString();
 	}
 
 	private JsonNode readJson(MvcResult result) throws Exception {

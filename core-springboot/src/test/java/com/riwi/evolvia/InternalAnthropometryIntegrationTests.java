@@ -152,8 +152,8 @@ class InternalAnthropometryIntegrationTests {
 				.andReturn();
 		JsonNode all = read(allRes);
 		assertThat(all.get("count").asInt()).isEqualTo(3);
-		assertThat(all.get("items").get(0).get("date").asText()).isEqualTo(d1.toString());
-		assertThat(all.get("items").get(2).get("date").asText()).isEqualTo(d3.toString());
+		assertThat(all.get("items").get(0).get("date").asString()).isEqualTo(d1.toString());
+		assertThat(all.get("items").get(2).get("date").asString()).isEqualTo(d3.toString());
 
 		MvcResult filteredRes = mockMvc.perform(get("/internal/users/" + athleteA + "/measurements")
 						.param("from", d2.toString())
@@ -186,7 +186,7 @@ class InternalAnthropometryIntegrationTests {
 						.header("X-Actor-Role", "ATLETA"))
 				.andExpect(status().isOk())
 				.andReturn();
-		assertThat(read(latestRes).get("measurement").get("date").asText()).isEqualTo(d3.toString());
+		assertThat(read(latestRes).get("measurement").get("date").asString()).isEqualTo(d3.toString());
 
 		// 6. Progreso filtrado por indicador y rangos
 		MvcResult progressRes = mockMvc.perform(get("/internal/users/" + athleteA + "/measurements/progress")

@@ -29,6 +29,7 @@ export class App {
     { path: '/objetivos', label: 'Mis Objetivos', icon: 'track_changes' },
     { path: '/mediciones', label: 'Evolución Corporal', icon: 'monitoring' },
     { path: '/ejercicios', label: 'Catálogo de Ejercicios', icon: 'fitness_center' },
+    { path: '/programas', label: 'Programas', icon: 'calendar_month' },
     { path: '/privacidad', label: 'Privacidad y Datos', icon: 'shield_lock' },
   ] as const;
 
