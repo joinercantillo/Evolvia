@@ -1,4 +1,5 @@
 export type AuthRole = 'ATLETA' | 'ENTRENADOR';
+export type UserRole = 'ATLETA' | 'ENTRENADOR' | 'ADMIN';
 
 export interface LoginRequest {
   email: string;

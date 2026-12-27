@@ -57,7 +57,7 @@ describe('ProgramsApiService', () => {
         sessionDurationMin: 45,
       })
       .subscribe((res) => expect(res.programId).toBe(202));
-    const aiReq = httpMock.expectOne('/api/v1/routine-recommendations/programs/recommendations/generate');
+    const aiReq = httpMock.expectOne('/api/v1/programs/recommendations/generate');
     expect(aiReq.request.method).toBe('POST');
     aiReq.flush({ programId: 202, validationStatus: 'PENDIENTE_VALIDACION', requiresTrainerApproval: true });
   });

@@ -43,8 +43,13 @@ export class RoutineRecommendationService {
     private readonly validator: RoutineRecommendationValidator,
   ) {}
 
-  async generate(userId: number, dto: GenerateRecommendationDto, correlationId?: string): Promise<RecommendationResponseDto> {
-    const context = await this.buildContext(userId, dto, correlationId);
+  async generate(
+    userId: number,
+    dto: GenerateRecommendationDto,
+    correlationId?: string,
+    actorRole?: string,
+  ): Promise<RecommendationResponseDto> {
+    const context = await this.buildContext(userId, dto, correlationId, actorRole);
 
     if (context.allowedExercises.length === 0) {
       throw new RoutineValidationException(
@@ -88,21 +93,27 @@ export class RoutineRecommendationService {
       proposal: validated,
     };
 
-    const coreResult: RecommendationCreateResponseDto = await this.core.createRecommendation(userId, payload, correlationId);
+    const coreResult: RecommendationCreateResponseDto = actorRole
+      ? await this.core.createRecommendation(userId, payload, correlationId, actorRole)
+      : await this.core.createRecommendation(userId, payload, correlationId);
 
     return this.toResponseDto(validated, coreResult, providerMetadata);
   }
 
-  async list(userId: number, correlationId?: string): Promise<RecommendationListResponseDto> {
-    const core = await this.core.listRecommendations(userId, correlationId);
+  async list(userId: number, correlationId?: string, actorRole?: string): Promise<RecommendationListResponseDto> {
+    const core = actorRole
+      ? await this.core.listRecommendations(userId, correlationId, actorRole)
+      : await this.core.listRecommendations(userId, correlationId);
     return {
       items: (core?.items ?? []).map((s) => this.toSummaryDto(s)),
       total: core?.total ?? 0,
     };
   }
 
-  async get(userId: number, recommendationId: number, correlationId?: string): Promise<RecommendationSummaryDto> {
-    const core = await this.core.getRecommendation(userId, recommendationId, correlationId);
+  async get(userId: number, recommendationId: number, correlationId?: string, actorRole?: string): Promise<RecommendationSummaryDto> {
+    const core = actorRole
+      ? await this.core.getRecommendation(userId, recommendationId, correlationId, actorRole)
+      : await this.core.getRecommendation(userId, recommendationId, correlationId);
     return this.toSummaryDto(core);
   }
 
@@ -111,14 +122,11 @@ export class RoutineRecommendationService {
     recommendationId: number,
     dto: RecommendationDecisionDto,
     correlationId?: string,
+    actorRole?: string,
   ): Promise<RecommendationDecisionResponseDto> {
-    const summary = await this.core.decideRecommendation(
-      userId,
-      recommendationId,
-      dto.decision,
-      dto.reason,
-      correlationId,
-    );
+    const summary = actorRole
+      ? await this.core.decideRecommendation(userId, recommendationId, dto.decision, dto.reason, correlationId, actorRole)
+      : await this.core.decideRecommendation(userId, recommendationId, dto.decision, dto.reason, correlationId);
     return {
       id: summary.id,
       decision: dto.decision,
@@ -139,11 +147,20 @@ export class RoutineRecommendationService {
     };
   }
 
-  private async buildContext(userId: number, dto: GenerateRecommendationDto, correlationId?: string): Promise<RoutineContext> {
+  private async buildContext(
+    userId: number,
+    dto: GenerateRecommendationDto,
+    correlationId?: string,
+    actorRole?: string,
+  ): Promise<RoutineContext> {
     const [profile, limitations, safe] = await Promise.all([
-      this.core.getProfile(userId, correlationId),
-      this.core.getActiveLimitations(userId, correlationId),
-      this.core.getSafeExercises(userId, correlationId),
+      actorRole ? this.core.getProfile(userId, correlationId, actorRole) : this.core.getProfile(userId, correlationId),
+      actorRole
+        ? this.core.getActiveLimitations(userId, correlationId, actorRole)
+        : this.core.getActiveLimitations(userId, correlationId),
+      actorRole
+        ? this.core.getSafeExercises(userId, correlationId, actorRole)
+        : this.core.getSafeExercises(userId, correlationId),
     ]);
 
     return {
@@ -155,11 +172,15 @@ export class RoutineRecommendationService {
       sessionDurationMin: dto.sessionDurationMin,
       startDate: dto.startDate,
       profile: {
-        nivelActividad: profile?.physicalProfile?.nivel_actividad,
-        estaturaCm: profile?.physicalProfile?.estatura_cm,
-        pesoKg: profile?.physicalProfile?.peso_kg,
+        nivelActividad: profile?.physicalProfile?.activityLevel ?? profile?.physicalProfile?.nivel_actividad,
+        estaturaCm: profile?.physicalProfile?.heightCm ?? profile?.physicalProfile?.estatura_cm,
+        pesoKg: profile?.physicalProfile?.weightKg ?? profile?.physicalProfile?.peso_kg,
         onboardingCompleted: profile?.onboardingCompleted,
-        objectives: profile?.objectives,
+        objectives: profile?.objectives?.map((o) => ({
+          id: Number(o.id),
+          name: o.type ?? o.name,
+          description: o.description ?? (o.targetValue !== undefined ? `Meta: ${o.targetValue}` : undefined),
+        })),
       },
       activeLimitations: (limitations?.items ?? []).map((l) => ({
         id: l.id,

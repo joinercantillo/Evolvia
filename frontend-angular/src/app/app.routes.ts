@@ -1,22 +1,50 @@
 import { Routes } from '@angular/router';
+import { authGuard } from './core/guards/auth.guard';
+import { roleGuard } from './core/guards/role.guard';
+import { LoginComponent } from './features/auth/login/login.component';
+import { RegisterComponent } from './features/auth/register/register.component';
+import { EmergencyReportComponent } from './features/emergency/emergency-report.component';
+import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
 import { ObjectivesPageComponent } from './features/profile/objectives/objectives-page.component';
 import { OnboardingWizardComponent } from './features/profile/onboarding-wizard/onboarding-wizard.component';
 import { ProfileEditComponent } from './features/profile/profile-edit/profile-edit.component';
-import { LoginComponent } from './features/auth/login/login.component';
-import { RegisterComponent } from './features/auth/register/register.component';
-import { authGuard } from './core/guards/auth.guard';
-import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
-import { EmergencyReportComponent } from './features/emergency/emergency-report.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, title: 'EvolvIA - Iniciar sesión' },
   { path: 'register', component: RegisterComponent, title: 'EvolvIA - Registrarse' },
-  { path: '', redirectTo: 'onboarding', pathMatch: 'full' },
+  { path: '', redirectTo: 'athlete', pathMatch: 'full' },
+  {
+    path: 'athlete',
+    loadComponent: () =>
+      import('./features/athlete/athlete-dashboard-page.component').then(
+        (m) => m.AthleteDashboardPageComponent,
+      ),
+    title: 'EvolvIA — Portal Atleta',
+    canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
+  },
+  {
+    path: 'trainer',
+    loadComponent: () =>
+      import('./features/trainer/trainer-dashboard-page.component').then(
+        (m) => m.TrainerDashboardPageComponent,
+      ),
+    title: 'EvolvIA — Portal Entrenador',
+    canActivate: [roleGuard(['ENTRENADOR', 'ADMIN'])],
+  },
+  {
+    path: 'admin',
+    loadComponent: () =>
+      import('./features/admin/admin-dashboard-page.component').then(
+        (m) => m.AdminDashboardPageComponent,
+      ),
+    title: 'EvolvIA — Portal Administrador',
+    canActivate: [roleGuard(['ADMIN'])],
+  },
   {
     path: 'onboarding',
     component: OnboardingWizardComponent,
     title: 'EvolvIA — Onboarding inicial',
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
   {
     path: 'perfil',
@@ -25,10 +53,19 @@ export const routes: Routes = [
     canActivate: [authGuard],
   },
   {
+    path: 'limitaciones',
+    loadComponent: () =>
+      import('./features/limitations/limitations-page.component').then(
+        (m) => m.LimitationsPageComponent,
+      ),
+    title: 'EvolvIA — Limitaciones y Contraindicaciones',
+    canActivate: [authGuard],
+  },
+  {
     path: 'objetivos',
     component: ObjectivesPageComponent,
     title: 'EvolvIA — Mis Objetivos',
-    canActivate: [authGuard],
+    canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
   {
     path: 'mediciones',
@@ -56,6 +93,24 @@ export const routes: Routes = [
       ),
     title: 'EvolvIA — Programas de Entrenamiento',
     canActivate: [authGuard],
+  },
+  {
+    path: 'recomendaciones',
+    loadComponent: () =>
+      import('./features/recommendations/recommendations-page.component').then(
+        (m) => m.RecommendationsPageComponent,
+      ),
+    title: 'EvolvIA — Recomendaciones IA y Validación',
+    canActivate: [authGuard],
+  },
+  {
+    path: 'asistente-ia',
+    loadComponent: () =>
+      import('./features/ai-assistant/ai-assistant-page.component').then(
+        (m) => m.AiAssistantPageComponent,
+      ),
+    title: 'EvolvIA — Asistente IA',
+    canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
   {
     path: 'privacidad',

@@ -61,6 +61,6 @@ export class LoginComponent {
     if (returnUrl?.startsWith('/') && !returnUrl.startsWith('//')) {
       return returnUrl;
     }
-    return '/perfil';
+    return this.authApi.getDefaultRouteForRole?.() ?? '/athlete';
   }
 }

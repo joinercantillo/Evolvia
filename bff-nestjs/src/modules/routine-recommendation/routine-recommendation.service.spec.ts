@@ -207,4 +207,24 @@ describe('RoutineRecommendationService', () => {
     expect(core.decideRecommendation).toHaveBeenCalledWith(1, 3, 'RECHAZADA', 'no aplica', undefined);
     expect(res.decision).toBe('RECHAZADA');
   });
+
+  it('soporta perfil camelCase de Core y propaga rol de entrenador', async () => {
+    const { service, core } = makeService({
+      profile: {
+        physicalProfile: { activityLevel: 'ALTA', heightCm: 178, weightKg: 74 },
+        objectives: [{ id: '20', type: 'GANAR_MASA', targetValue: 78 }],
+        onboardingCompleted: true,
+      },
+    });
+    await service.generate(1, buildDto({ objectiveId: 20 }), 'corr-r', 'ENTRENADOR');
+    await service.list(1, 'corr-r', 'ENTRENADOR');
+    await service.get(1, 7, 'corr-r', 'ENTRENADOR');
+    await service.decide(1, 3, { decision: 'APROBADA', reason: 'OK' }, 'corr-r', 'ENTRENADOR');
+
+    expect(core.getProfile).toHaveBeenCalledWith(1, 'corr-r', 'ENTRENADOR');
+    expect(core.createRecommendation).toHaveBeenCalledWith(1, expect.any(Object), 'corr-r', 'ENTRENADOR');
+    expect(core.listRecommendations).toHaveBeenCalledWith(1, 'corr-r', 'ENTRENADOR');
+    expect(core.getRecommendation).toHaveBeenCalledWith(1, 7, 'corr-r', 'ENTRENADOR');
+    expect(core.decideRecommendation).toHaveBeenCalledWith(1, 3, 'APROBADA', 'OK', 'corr-r', 'ENTRENADOR');
+  });
 });

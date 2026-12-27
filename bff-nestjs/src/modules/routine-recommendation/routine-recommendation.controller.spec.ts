@@ -67,4 +67,23 @@ describe('RoutineRecommendationController', () => {
     await controller.generate(req, dto);
     expect(service.generate).toHaveBeenCalledWith(99, dto, expect.any(String));
   });
+
+  it('propagates actor role from JWT when present', async () => {
+    service.generate.mockResolvedValue({ validationStatus: 'PENDIENTE_VALIDACION' } as any);
+    service.list.mockResolvedValue({ items: [], total: 0 } as any);
+    service.get.mockResolvedValue({ id: 7 } as any);
+    service.decide.mockResolvedValue({ id: 3, decision: 'APROBADA' } as any);
+    const req: any = { user: { sub: '2', role: 'ENTRENADOR' } };
+    const dto: GenerateRecommendationDto = { equipmentMode: 'GIMNASIO', daysPerWeek: 3, weeksCount: 1, sessionDurationMin: 45, startDate: '2026-04-06' };
+
+    await controller.generate(req, dto);
+    await controller.list(req);
+    await controller.get(req, 7);
+    await controller.decide(req, 3, { decision: 'APROBADA', reason: 'ok' });
+
+    expect(service.generate).toHaveBeenCalledWith(2, dto, expect.any(String), 'ENTRENADOR');
+    expect(service.list).toHaveBeenCalledWith(2, expect.any(String), 'ENTRENADOR');
+    expect(service.get).toHaveBeenCalledWith(2, 7, expect.any(String), 'ENTRENADOR');
+    expect(service.decide).toHaveBeenCalledWith(2, 3, { decision: 'APROBADA', reason: 'ok' }, expect.any(String), 'ENTRENADOR');
+  });
 });
