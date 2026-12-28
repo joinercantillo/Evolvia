@@ -1,8 +1,10 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, HostListener, computed, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { AuthApiService } from './core/services/auth-api.service';
 import { ProfileApiService } from './core/services/profile-api.service';
+
+export type ViewportMode = 'mobile' | 'tablet' | 'desktop';
 
 export interface NavItem {
   readonly path: string;
@@ -65,6 +67,49 @@ export class App {
 
   readonly profile = this.profileApi.profileState;
   readonly isAuthRoute = signal(this.isAuthenticationUrl(this.router.url));
+  readonly isEmergencyRoute = signal(this.isEmergencyUrl(this.router.url));
+  readonly viewportMode = signal<ViewportMode>(this.detectViewport());
+  // Celular y Tablet inician colapsados por defecto; Desktop inicia expandido.
+  readonly sidebarCollapsed = signal<boolean>(this.viewportMode() !== 'desktop');
+
+  readonly isMobileBackdropVisible = computed(
+    () => this.viewportMode() === 'mobile' && !this.sidebarCollapsed(),
+  );
+
+  // El botón en la barra superior solo se muestra en tablet (siempre) y en celular cuando está colapsado.
+  readonly showTopBarToggle = computed(() => {
+    const mode = this.viewportMode();
+    return mode === 'tablet' || (mode === 'mobile' && this.sidebarCollapsed());
+  });
+
+  readonly showTopBarEmergencyButton = computed(
+    () => this.currentRole() !== 'ENTRENADOR' && !this.isEmergencyRoute(),
+  );
+
+  // En celular expandido, el botón de colapso pasa al lado del logotipo dentro del sidebar.
+  readonly showMobileSidebarCloseToggle = computed(
+    () => this.viewportMode() === 'mobile' && !this.sidebarCollapsed(),
+  );
+
+  readonly sidebarClasses = computed(() => {
+    const collapsed = this.sidebarCollapsed();
+    const mode = this.viewportMode();
+    const base =
+      'shrink-0 flex flex-col justify-between border-r border-outline-variant bg-surface-dim h-screen overflow-y-auto transition-all duration-200 z-40';
+
+    if (collapsed) {
+      const width = mode === 'mobile' ? 'w-16 px-2 py-4' : 'w-[72px] px-2 py-4';
+      return `${base} sticky top-0 ${width}`;
+    }
+
+    if (mode === 'mobile') {
+      return `${base} fixed inset-y-0 left-0 w-60 p-4 shadow-2xl`;
+    }
+
+    const expandedWidth = mode === 'tablet' ? 'w-56 p-4' : 'w-64 p-5';
+    return `${base} sticky top-0 ${expandedWidth}`;
+  });
+
   readonly currentRole = computed(() => this.authApiService.getUserRole());
   readonly homeRoute = computed(() => this.authApiService.getDefaultRouteForRole());
 
@@ -94,12 +139,65 @@ export class App {
   constructor() {
     this.router.events
       .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
-      .subscribe((event) => this.isAuthRoute.set(this.isAuthenticationUrl(event.urlAfterRedirects)));
+      .subscribe((event) => {
+        this.isAuthRoute.set(this.isAuthenticationUrl(event.urlAfterRedirects));
+        this.isEmergencyRoute.set(this.isEmergencyUrl(event.urlAfterRedirects));
+        if (this.viewportMode() === 'mobile' && !this.sidebarCollapsed()) {
+          this.sidebarCollapsed.set(true);
+        }
+      });
+  }
+
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    const next = this.detectViewport();
+    const prev = this.viewportMode();
+    if (next !== prev) {
+      this.viewportMode.set(next);
+      this.sidebarCollapsed.set(next !== 'desktop');
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.viewportMode() !== 'desktop' && !this.sidebarCollapsed()) {
+      this.sidebarCollapsed.set(true);
+    }
+  }
+
+  toggleSidebar(): void {
+    if (this.viewportMode() === 'desktop') return;
+    this.sidebarCollapsed.update((collapsed) => !collapsed);
+  }
+
+  collapseSidebar(): void {
+    this.sidebarCollapsed.set(true);
+  }
+
+  onNavClick(): void {
+    if (this.viewportMode() === 'mobile') {
+      this.sidebarCollapsed.set(true);
+    }
+  }
+
+  private detectViewport(): ViewportMode {
+    if (typeof window === 'undefined') {
+      return 'desktop';
+    }
+    const width = window.innerWidth;
+    if (width < 768) return 'mobile';
+    if (width < 1024) return 'tablet';
+    return 'desktop';
   }
 
   private isAuthenticationUrl(url: string): boolean {
     const path = url.split('?')[0];
     return path === '/login' || path === '/register';
+  }
+
+  private isEmergencyUrl(url: string): boolean {
+    const path = url.split('?')[0];
+    return path === '/emergencia';
   }
 
   logout(): void {

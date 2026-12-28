@@ -3,11 +3,6 @@ import { authGuard } from './core/guards/auth.guard';
 import { roleGuard } from './core/guards/role.guard';
 import { LoginComponent } from './features/auth/login/login.component';
 import { RegisterComponent } from './features/auth/register/register.component';
-import { EmergencyReportComponent } from './features/emergency/emergency-report.component';
-import { PrivacyPageComponent } from './features/privacy/privacy-page.component';
-import { ObjectivesPageComponent } from './features/profile/objectives/objectives-page.component';
-import { OnboardingWizardComponent } from './features/profile/onboarding-wizard/onboarding-wizard.component';
-import { ProfileEditComponent } from './features/profile/profile-edit/profile-edit.component';
 
 export const routes: Routes = [
   { path: 'login', component: LoginComponent, title: 'EvolvIA - Iniciar sesión' },
@@ -42,13 +37,19 @@ export const routes: Routes = [
   },
   {
     path: 'onboarding',
-    component: OnboardingWizardComponent,
+    loadComponent: () =>
+      import('./features/profile/onboarding-wizard/onboarding-wizard.component').then(
+        (m) => m.OnboardingWizardComponent,
+      ),
     title: 'EvolvIA — Onboarding inicial',
     canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
   {
     path: 'perfil',
-    component: ProfileEditComponent,
+    loadComponent: () =>
+      import('./features/profile/profile-edit/profile-edit.component').then(
+        (m) => m.ProfileEditComponent,
+      ),
     title: 'EvolvIA — Mi Perfil Físico y Salud',
     canActivate: [authGuard],
   },
@@ -63,7 +64,10 @@ export const routes: Routes = [
   },
   {
     path: 'objetivos',
-    component: ObjectivesPageComponent,
+    loadComponent: () =>
+      import('./features/profile/objectives/objectives-page.component').then(
+        (m) => m.ObjectivesPageComponent,
+      ),
     title: 'EvolvIA — Mis Objetivos',
     canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
@@ -114,13 +118,19 @@ export const routes: Routes = [
   },
   {
     path: 'privacidad',
-    component: PrivacyPageComponent,
+    loadComponent: () =>
+      import('./features/privacy/privacy-page.component').then(
+        (m) => m.PrivacyPageComponent,
+      ),
     title: 'EvolvIA — Privacidad y Datos',
     canActivate: [authGuard],
   },
   {
     path: 'emergencia',
-    component: EmergencyReportComponent,
+    loadComponent: () =>
+      import('./features/emergency/emergency-report.component').then(
+        (m) => m.EmergencyReportComponent,
+      ),
     title: 'EvolvIA — Reportar dolor o emergencia',
     canActivate: [authGuard],
   },
