@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# EVOLVIA — importar HU-001..HU-029 al GitHub Project #2
+# EVOLVIA — importar HU-001..HU-033 al GitHub Project #2
 # Requisitos: GitHub CLI (gh) instalado y autenticado con permiso para editar Projects (scope: project).
 # Ejecutar desde Bash (Linux/macOS): ./scripts/import-issues-to-project2.sh
 
@@ -37,6 +37,10 @@ ISSUE_URLS=(
   "https://github.com/joinercantillo/Evolvia/issues/27"
   "https://github.com/joinercantillo/Evolvia/issues/28"
   "https://github.com/joinercantillo/Evolvia/issues/29"
+  "https://github.com/joinercantillo/Evolvia/issues/57"
+  "https://github.com/joinercantillo/Evolvia/issues/58"
+  "https://github.com/joinercantillo/Evolvia/issues/59"
+  "https://github.com/joinercantillo/Evolvia/issues/60"
 )
 
 # Confirmar autenticación y acceso al proyecto antes de modificarlo.
@@ -51,4 +55,4 @@ for url in "${ISSUE_URLS[@]}"; do
   fi
 done
 
-echo "Importación completada. Verifica las 29 historias en https://github.com/users/${OWNER}/projects/${PROJECT_NUMBER}"
+echo "Importación completada. Verifica las ${#ISSUE_URLS[@]} historias en https://github.com/users/${OWNER}/projects/${PROJECT_NUMBER}"

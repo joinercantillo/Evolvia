@@ -13,6 +13,7 @@ export class EmergencyEventResponseDto {
   readonly deliveryStatus!: string;
   readonly acknowledged!: boolean;
   readonly idempotencyKey!: string;
+  readonly trainerDestinationId?: number;
 }
 
 export class EmergencyReportResponseDto {

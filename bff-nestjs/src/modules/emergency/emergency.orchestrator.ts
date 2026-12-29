@@ -46,18 +46,33 @@ export class EmergencyOrchestrator {
       idempotencyKey: key,
     });
 
+    let deliveryStatus = event.deliveryStatus;
+
+    // 2. Si existe entrenador asignado en el evento, disparar notificación WebSocket
+    if (event.trainerDestinationId) {
+      const notified = await this.notifyTrainer(
+        String(event.trainerDestinationId),
+        event.id,
+        event.userId,
+        event.type,
+      );
+      deliveryStatus = notified.deliveryStatus;
+    }
+
     this.logger.log(
-      `Evento de emergencia creado: id=${event.id}, userId=${event.userId}, type=${event.type}, deliveryStatus=${event.deliveryStatus}`,
+      `Evento de emergencia creado: id=${event.id}, userId=${event.userId}, type=${event.type}, deliveryStatus=${deliveryStatus}`,
     );
 
     return {
       eventId: event.id,
       status: event.status,
-      deliveryStatus: event.deliveryStatus,
+      deliveryStatus,
       message:
-        event.deliveryStatus === 'PENDING_DELIVERY'
-          ? 'Evento registrado. La alerta será entregada al entrenador autorizado cuando esté conectado.'
-          : 'Evento registrado.',
+        deliveryStatus === 'SENT'
+          ? 'Evento registrado y alerta enviada en tiempo real al entrenador autorizado.'
+          : deliveryStatus === 'PENDING_DELIVERY'
+            ? 'Evento registrado. La alerta será entregada al entrenador autorizado cuando esté conectado.'
+            : 'Evento registrado.',
       trainerMayNotRespond: true,
       protocol: this.emergencyService.getStaticProtocol(),
     };

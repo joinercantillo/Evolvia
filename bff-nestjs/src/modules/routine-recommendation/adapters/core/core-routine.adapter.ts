@@ -23,6 +23,9 @@ export interface SafeExercisesResponseDto {
 }
 
 export interface PhysicalProfileDto {
+  activityLevel?: string;
+  heightCm?: number;
+  weightKg?: number;
   nivel_actividad?: string;
   estatura_cm?: number;
   peso_kg?: number;
@@ -31,7 +34,7 @@ export interface PhysicalProfileDto {
 export interface ProfileAggregateDto {
   user?: unknown;
   physicalProfile?: PhysicalProfileDto;
-  objectives?: Array<{ id: number; name?: string; description?: string }>;
+  objectives?: Array<{ id: number | string; type?: string; targetValue?: number; name?: string; description?: string }>;
   onboardingCompleted?: boolean;
 }
 
@@ -90,11 +93,11 @@ export class CoreRoutineAdapter {
     private readonly config: ConfigService,
   ) {}
 
-  private headers(actorUserId: string, correlationId?: string) {
+  private headers(actorUserId: string, correlationId?: string, actorRole = 'ATLETA') {
     return {
       'X-Internal-API-Key': this.config.getOrThrow<string>('CORE_INTERNAL_API_KEY'),
       'X-Actor-User-Id': String(actorUserId),
-      'X-Actor-Role': 'ATLETA',
+      'X-Actor-Role': actorRole,
       ...(correlationId ? { 'X-Correlation-Id': correlationId } : {}),
     };
   }
@@ -112,10 +115,10 @@ export class CoreRoutineAdapter {
     throw new RoutineCoreUnavailableException(`Error inesperado comunicandose con Core: ${(error as Error)?.message ?? error}`);
   }
 
-  async getProfile(userId: number, correlationId?: string): Promise<ProfileAggregateDto> {
+  async getProfile(userId: number, correlationId?: string, actorRole = 'ATLETA'): Promise<ProfileAggregateDto> {
     try {
       const res = await firstValueFrom(
-        this.http.get<ProfileAggregateDto>(`/internal/users/${userId}/profile`, { headers: this.headers(String(userId), correlationId) }),
+        this.http.get<ProfileAggregateDto>(`/internal/users/${userId}/profile`, { headers: this.headers(String(userId), correlationId, actorRole) }),
       );
       return res.data;
     } catch (e) {
@@ -123,12 +126,12 @@ export class CoreRoutineAdapter {
     }
   }
 
-  async getActiveLimitations(userId: number, correlationId?: string): Promise<LimitationsListDto> {
+  async getActiveLimitations(userId: number, correlationId?: string, actorRole = 'ATLETA'): Promise<LimitationsListDto> {
     try {
       const res = await firstValueFrom(
         this.http.get<LimitationsListDto>(`/internal/users/${userId}/limitations`, {
           params: { status: 'ACTIVA' },
-          headers: this.headers(String(userId), correlationId),
+          headers: this.headers(String(userId), correlationId, actorRole),
         }),
       );
       return res.data;
@@ -137,10 +140,10 @@ export class CoreRoutineAdapter {
     }
   }
 
-  async getSafeExercises(userId: number, correlationId?: string): Promise<SafeExercisesResponseDto> {
+  async getSafeExercises(userId: number, correlationId?: string, actorRole = 'ATLETA'): Promise<SafeExercisesResponseDto> {
     try {
       const res = await firstValueFrom(
-        this.http.get<SafeExercisesResponseDto>(`/internal/users/${userId}/safe-exercises`, { headers: this.headers(String(userId), correlationId) }),
+        this.http.get<SafeExercisesResponseDto>(`/internal/users/${userId}/safe-exercises`, { headers: this.headers(String(userId), correlationId, actorRole) }),
       );
       return res.data;
     } catch (e) {
@@ -148,15 +151,16 @@ export class CoreRoutineAdapter {
     }
   }
 
-  // ---- Pendientes de Core (HU-011/HU-016 en Spring Boot): NO implementados en Core.
-  // El adapter sigue el contrato; al no existir en Core, la llamada fallara y se
-  // mapeara a un error claro (dependencia, no simulación de éxito). ----
-
-  async createRecommendation(userId: number, payload: RecommendationCreateDto, correlationId?: string): Promise<RecommendationCreateResponseDto> {
+  async createRecommendation(
+    userId: number,
+    payload: RecommendationCreateDto,
+    correlationId?: string,
+    actorRole = 'ATLETA',
+  ): Promise<RecommendationCreateResponseDto> {
     try {
       const res = await firstValueFrom(
         this.http.post<RecommendationCreateResponseDto>(`/internal/users/${userId}/recommendations`, payload, {
-          headers: this.headers(String(userId), correlationId),
+          headers: this.headers(String(userId), correlationId, actorRole),
         }),
       );
       return res.data;
@@ -165,10 +169,10 @@ export class CoreRoutineAdapter {
     }
   }
 
-  async listRecommendations(userId: number, correlationId?: string): Promise<RecommendationListResponseDto> {
+  async listRecommendations(userId: number, correlationId?: string, actorRole = 'ATLETA'): Promise<RecommendationListResponseDto> {
     try {
       const res = await firstValueFrom(
-        this.http.get<RecommendationListResponseDto>(`/internal/users/${userId}/recommendations`, { headers: this.headers(String(userId), correlationId) }),
+        this.http.get<RecommendationListResponseDto>(`/internal/users/${userId}/recommendations`, { headers: this.headers(String(userId), correlationId, actorRole) }),
       );
       return res.data;
     } catch (e) {
@@ -176,11 +180,16 @@ export class CoreRoutineAdapter {
     }
   }
 
-  async getRecommendation(userId: number, recommendationId: number, correlationId?: string): Promise<RecommendationSummaryDto> {
+  async getRecommendation(
+    userId: number,
+    recommendationId: number,
+    correlationId?: string,
+    actorRole = 'ATLETA',
+  ): Promise<RecommendationSummaryDto> {
     try {
       const res = await firstValueFrom(
         this.http.get<RecommendationSummaryDto>(`/internal/users/${userId}/recommendations/${recommendationId}`, {
-          headers: this.headers(String(userId), correlationId),
+          headers: this.headers(String(userId), correlationId, actorRole),
         }),
       );
       return res.data;
@@ -195,13 +204,14 @@ export class CoreRoutineAdapter {
     decision: 'APROBADA' | 'RECHAZADA',
     reason?: string,
     correlationId?: string,
+    actorRole = 'ATLETA',
   ): Promise<RecommendationSummaryDto> {
     try {
       const res = await firstValueFrom(
         this.http.patch<RecommendationSummaryDto>(
           `/internal/users/${userId}/recommendations/${recommendationId}/decision`,
           { decision, reason },
-          { headers: this.headers(String(userId), correlationId) },
+          { headers: this.headers(String(userId), correlationId, actorRole) },
         ),
       );
       return res.data;

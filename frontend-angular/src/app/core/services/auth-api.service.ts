@@ -9,6 +9,7 @@ import {
   RegisterRequest,
   RegisterResponse,
   TokensResponse,
+  UserRole,
 } from '../models/auth.models';
 
 const BFF_URL_STORAGE_KEY = 'evolvia_bff_base_url';
@@ -101,6 +102,26 @@ export class AuthApiService {
   getRefreshToken(): string | null {
     if (typeof window === 'undefined') return null;
     return window.localStorage.getItem(REFRESH_TOKEN_STORAGE_KEY);
+  }
+
+  getUserRole(): UserRole | null {
+    const raw = this.currentUser()?.role?.toUpperCase();
+    if (raw === 'ATLETA' || raw === 'ENTRENADOR' || raw === 'ADMIN') {
+      return raw;
+    }
+    return null;
+  }
+
+  hasAnyRole(roles: readonly UserRole[]): boolean {
+    const role = this.getUserRole();
+    return role !== null && roles.includes(role);
+  }
+
+  getDefaultRouteForRole(role?: string | null): string {
+    const normalized = (role ?? this.getUserRole())?.toUpperCase();
+    if (normalized === 'ADMIN') return '/admin';
+    if (normalized === 'ENTRENADOR') return '/trainer';
+    return '/athlete';
   }
 
   clearSession(): void {

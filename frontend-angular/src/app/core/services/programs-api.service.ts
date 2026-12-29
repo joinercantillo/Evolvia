@@ -42,7 +42,7 @@ export class ProgramsApiService {
   generateAiRoutine(payload: GenerateAiRoutinePayload): Observable<AiRecommendationResponse> {
     return this.http
       .post<AiRecommendationResponse>(
-        `${this.authApi.baseUrl}/routine-recommendations/programs/recommendations/generate`,
+        `${this.authApi.baseUrl}/programs/recommendations/generate`,
         payload,
       )
       .pipe(catchError(this.handleError));

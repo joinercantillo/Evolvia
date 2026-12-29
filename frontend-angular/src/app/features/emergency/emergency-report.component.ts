@@ -1,202 +1,175 @@
-import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { EmergencyApiService } from '../../core/services/emergency-api.service';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import {
   EmergencyCreateRequest,
-  EmergencyReportResult,
   EmergencyProtocol,
+  EmergencyReportResult,
   EmergencyType,
 } from '../../core/models/emergency.models';
+import { EmergencyApiService } from '../../core/services/emergency-api.service';
 
 @Component({
   selector: 'app-emergency-report',
   standalone: true,
   imports: [CommonModule, FormsModule],
   template: `
-    <div class="emergency-container">
-        <div class="emergency-card" *ngIf="!submitting()">
-        <h2>Reportar dolor o emergencia</h2>
-        <p class="subtitle">
-          Si sientes dolor o experimentas una emergencia durante el entrenamiento,
-          repórtalo inmediatamente. El entrenamiento se detendrá y se notificará a tu entrenador.
-        </p>
-
-        <div class="type-selector">
-          <button
-            class="type-btn"
-            [class.selected]="selectedType() === 'DOLORE'"
-            (click)="selectType('DOLORE')"
-          >
-            <span class="icon">⚠</span>
-            <span>Dolor durante el entrenamiento</span>
-          </button>
-          <button
-            class="type-btn emergency"
-            [class.selected]="selectedType() === 'EMERGENCIA'"
-            (click)="selectType('EMERGENCIA')"
-          >
-            <span class="icon">🚨</span>
-            <span>Emergencia</span>
-          </button>
-        </div>
-
-        <div class="session-info" *ngIf="sessionId()">
-          <p><strong>Sesión activa:</strong> #{{ sessionId() }}</p>
-          <p class="warning">Al reportar, la sesión se pausará y los temporizadores se detendrán.</p>
-        </div>
-
-        <div class="protocol-preview" *ngIf="protocol()">
-          <h3>Protocolo de seguridad</h3>
-          <div class="protocol-content">
-            <p><strong>{{ protocol()!.title }}</strong></p>
-            <p>{{ protocol()!.message }}</p>
-            <ul>
-              <li *ngFor="let step of protocol()!.steps">{{ step }}</li>
-            </ul>
-            <p class="alert" *ngIf="protocol()!.contactEmergencyServices">
-              ⚠ Ante señales de alarma, contacta los servicios de emergencia locales de inmediato.
-            </p>
-            <p class="alert" *ngIf="protocol()!.trainerMayNotRespond">
-              ⚠ El entrenador podría no estar disponible. No demores la búsqueda de ayuda urgente.
-            </p>
-          </div>
-        </div>
-
-        <button
-          class="btn-report"
-          [disabled]="!selectedType() || submitting()"
-          (click)="submitReport()"
+    <section class="mx-auto max-w-3xl space-y-5">
+      <header>
+        <span
+          class="inline-flex items-center gap-1.5 rounded-full border border-error/50 bg-error-container px-3 py-1 text-xs font-semibold text-error"
         >
-          {{ submitting() ? 'Procesando...' : 'Reportar ' + (selectedType() === 'EMERGENCIA' ? 'Emergencia' : 'Dolor') }}
-        </button>
-
-        <p class="hint" *ngIf="!selectedType()">
-          Selecciona el tipo de reporte para continuar.
+          <span class="material-symbols-outlined text-sm">emergency</span>
+          Protocolo de Seguridad · Bypass de IA
+        </span>
+        <h1 class="mt-2 text-2xl font-bold text-on-surface sm:text-3xl">
+          Reportar dolor o emergencia
+        </h1>
+        <p class="mt-1 text-sm text-on-surface-variant">
+          Si sientes dolor agudo o experimentas una emergencia durante el entrenamiento, detente inmediatamente.
+          Este flujo excluye la IA y activa el protocolo conservador y la notificación al entrenador autorizado.
         </p>
-      </div>
+      </header>
 
-      <div class="emergency-card result-card" *ngIf="result()">
-        <h2 [class]="result()!.trainerMayNotRespond ? 'result-title alert' : 'result-title'">
-          Evento registrado
-        </h2>
-        <p><strong>ID del evento:</strong> {{ result()!.eventId }}</p>
-        <p><strong>Estado:</strong> {{ result()!.status }}</p>
-        <p><strong>Entrega:</strong> {{ result()!.deliveryStatus }}</p>
-        <p>{{ result()!.message }}</p>
+      @if (!submitting()) {
+        <div class="space-y-5 rounded-2xl border border-outline-variant bg-surface-container-low p-6">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              (click)="selectType('DOLORE')"
+              [class]="
+                selectedType() === 'DOLORE'
+                  ? 'flex items-center gap-3 rounded-xl border-2 border-tertiary bg-tertiary-container p-4 text-left text-sm font-bold text-tertiary transition'
+                  : 'flex items-center gap-3 rounded-xl border border-outline-variant bg-surface p-4 text-left text-sm font-semibold text-on-surface transition hover:bg-surface-container'
+              "
+            >
+              <span class="material-symbols-outlined text-2xl text-tertiary">warning</span>
+              <div>
+                <p>Dolor durante el entrenamiento</p>
+                <p class="mt-0.5 text-xs font-normal text-on-surface-variant">
+                  Molestia aguda o punzada articular/muscular
+                </p>
+              </div>
+            </button>
 
-        <div class="protocol-reminder" *ngIf="result()!.protocol">
-          <h3>Qué hacer ahora</h3>
-          <p>{{ result()!.protocol.message }}</p>
-          <ul>
-            <li *ngFor="let step of result()!.protocol.steps">{{ step }}</li>
-          </ul>
+            <button
+              type="button"
+              (click)="selectType('EMERGENCIA')"
+              [class]="
+                selectedType() === 'EMERGENCIA'
+                  ? 'flex items-center gap-3 rounded-xl border-2 border-error bg-error-container p-4 text-left text-sm font-bold text-error transition'
+                  : 'flex items-center gap-3 rounded-xl border border-outline-variant bg-surface p-4 text-left text-sm font-semibold text-on-surface transition hover:bg-surface-container'
+              "
+            >
+              <span class="material-symbols-outlined text-2xl text-error">emergency_home</span>
+              <div>
+                <p>Emergencia</p>
+                <p class="mt-0.5 text-xs font-normal text-on-surface-variant">
+                  Mareo intenso, lesión grave o señal de alarma
+                </p>
+              </div>
+            </button>
+          </div>
+
+          @if (sessionId()) {
+            <div class="rounded-xl border border-tertiary/40 bg-tertiary-container p-3.5 text-xs text-tertiary">
+              <p><strong>Sesión activa:</strong> #{{ sessionId() }}</p>
+              <p class="mt-1">Al reportar, la sesión se pausará y los temporizadores se detendrán.</p>
+            </div>
+          }
+
+          @if (protocol(); as proto) {
+            <div class="rounded-xl border border-outline-variant bg-surface p-4 space-y-2.5">
+              <h2 class="text-sm font-bold text-on-surface">{{ proto.title }}</h2>
+              <p class="text-xs text-on-surface-variant">{{ proto.message }}</p>
+              <ul class="list-disc space-y-1 pl-5 text-xs text-on-surface">
+                @for (step of proto.steps; track step) {
+                  <li>{{ step }}</li>
+                }
+              </ul>
+              @if (proto.contactEmergencyServices) {
+                <p class="rounded-lg border border-error/45 bg-error-container p-2.5 text-xs font-semibold text-on-error-container">
+                  Ante señales de alarma, contacta los servicios de emergencia locales de inmediato.
+                </p>
+              }
+              @if (proto.trainerMayNotRespond) {
+                <p class="text-xs font-semibold text-tertiary">
+                  El entrenador podría no estar disponible en este instante; no demores la búsqueda de ayuda urgente.
+                </p>
+              }
+            </div>
+          }
+
+          <button
+            type="button"
+            [disabled]="!selectedType() || submitting()"
+            (click)="submitReport()"
+            class="w-full rounded-xl bg-error px-4 py-3.5 text-sm font-bold text-on-surface transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
+          >
+            {{ submitting() ? 'Procesando...' : 'Reportar ' + (selectedType() === 'EMERGENCIA' ? 'Emergencia' : 'Dolor') }}
+          </button>
+
+          @if (!selectedType()) {
+            <p class="text-center text-xs text-on-surface-variant">
+              Selecciona el tipo de reporte para activar el envío.
+            </p>
+          }
         </div>
+      }
 
-        <button class="btn-close" (click)="clearResult()">Cerrar</button>
-      </div>
+      @if (result(); as res) {
+        <div class="space-y-3 rounded-2xl border border-primary/45 bg-surface-container-low p-6">
+          <div class="flex items-center justify-between gap-2">
+            <h2 class="text-lg font-bold" [class]="res.trainerMayNotRespond ? 'text-tertiary' : 'text-primary'">
+              Evento registrado (#{{ res.eventId }})
+            </h2>
+            <span class="rounded-full border border-outline-variant bg-surface px-3 py-1 font-mono text-xs text-secondary">
+              {{ res.deliveryStatus }}
+            </span>
+          </div>
+          <p class="text-xs text-on-surface-variant">
+            Estado: <strong class="text-on-surface">{{ res.status }}</strong>
+          </p>
+          <p class="text-sm text-on-surface">{{ res.message }}</p>
 
-      <div class="error-banner" *ngIf="error()">
-        {{ error() }}
-        <button class="btn-dismiss" (click)="clearError()">Descartar</button>
-      </div>
-    </div>
+          @if (res.protocol) {
+            <div class="rounded-xl border border-outline-variant bg-surface p-4 text-xs">
+              <h3 class="font-bold text-on-surface">Qué hacer ahora</h3>
+              <p class="mt-1 text-on-surface-variant">{{ res.protocol.message }}</p>
+              <ul class="mt-2 list-disc space-y-1 pl-5 text-on-surface">
+                @for (step of res.protocol.steps; track step) {
+                  <li>{{ step }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          <button
+            type="button"
+            (click)="clearResult()"
+            class="rounded-xl border border-outline-variant px-4 py-2 text-xs font-semibold text-on-surface hover:bg-surface-container"
+          >
+            Cerrar resumen
+          </button>
+        </div>
+      }
+
+      @if (error()) {
+        <div class="flex items-center justify-between gap-3 rounded-xl border border-error/50 bg-error-container p-3.5 text-sm text-on-error-container">
+          <span>{{ error() }}</span>
+          <button
+            type="button"
+            (click)="clearError()"
+            class="rounded-lg border border-error/40 px-2.5 py-1 text-xs font-semibold text-error hover:bg-surface"
+          >
+            Descartar
+          </button>
+        </div>
+      }
+    </section>
   `,
-  styles: [`
-    .emergency-container {
-      max-width: 600px;
-      margin: 24px auto;
-      padding: 0 16px;
-      font-family: system-ui, -apple-system, sans-serif;
-    }
-    .emergency-card {
-      border: 1px solid #ddd;
-      border-radius: 12px;
-      padding: 24px;
-      background: #fff;
-    }
-    .result-card {
-      border-color: #28a745;
-      background: #f8fff9;
-    }
-    h2 { margin-top: 0; font-size: 1.5rem; }
-    .result-title { color: #28a745; }
-    .result-title.alert { color: #dc3545; }
-    .subtitle { color: #666; margin-bottom: 20px; }
-    .type-selector { display: flex; gap: 12px; margin-bottom: 20px; }
-    .type-btn {
-      flex: 1;
-      padding: 16px;
-      border: 2px solid #ddd;
-      border-radius: 8px;
-      background: #fff;
-      cursor: pointer;
-      font-size: 14px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      transition: all 0.2s;
-    }
-    .type-btn.selected {
-      border-color: #007bff;
-      background: #e7f1ff;
-    }
-    .type-btn.emergency.selected {
-      border-color: #dc3545;
-      background: #fdecea;
-    }
-    .type-btn:disabled { opacity: 0.6; cursor: not-allowed; }
-    .icon { font-size: 20px; }
-    .session-info { background: #f8f9fa; border-radius: 8px; padding: 12px; margin-bottom: 20px; font-size: 14px; }
-    .warning { color: #856404; font-size: 13px; margin-top: 6px; }
-    .protocol-preview { margin-top: 20px; padding: 16px; background: #f8f9fa; border-radius: 8px; }
-    .protocol-preview h3 { margin-top: 0; font-size: 1.1rem; color: #495057; }
-    .protocol-content p { margin: 8px 0; }
-    .protocol-content ul { padding-left: 20px; }
-    .alert { color: #dc3545; font-weight: 600; margin-top: 10px; }
-    .btn-report {
-      width: 100%;
-      padding: 16px;
-      border: none;
-      border-radius: 8px;
-      background: #dc3545;
-      color: #fff;
-      font-size: 16px;
-      font-weight: 600;
-      cursor: pointer;
-      margin-top: 20px;
-    }
-    .btn-report:disabled { background: #999; cursor: not-allowed; }
-    .btn-close {
-      padding: 10px 20px;
-      border: none;
-      border-radius: 6px;
-      background: #6c757d;
-      color: #fff;
-      cursor: pointer;
-    }
-    .btn-dismiss {
-      background: transparent;
-      border: none;
-      color: #dc3545;
-      cursor: pointer;
-      font-size: 12px;
-      margin-left: 8px;
-    }
-    .error-banner {
-      background: #fdecea;
-      border: 1px solid #dc3545;
-      color: #dc3545;
-      padding: 12px;
-      border-radius: 6px;
-      margin-top: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .hint { color: #888; font-size: 14px; margin-top: 12px; }
-  `],
 })
 export class EmergencyReportComponent {
   private readonly emergencyApi = inject(EmergencyApiService);
@@ -210,7 +183,7 @@ export class EmergencyReportComponent {
   readonly protocol = signal<EmergencyProtocol | null>(null);
 
   constructor() {
-    this.loadProtocol();
+    void this.loadProtocol();
     const nav = this.router.getCurrentNavigation();
     const sessionParam = nav?.extras.state?.['sessionId'];
     if (sessionParam) {
@@ -225,7 +198,7 @@ export class EmergencyReportComponent {
 
   async loadProtocol() {
     try {
-      const p = await this.emergencyApi.getStaticProtocol().toPromise();
+      const p = await firstValueFrom(this.emergencyApi.getStaticProtocol());
       this.protocol.set(p ?? null);
     } catch {
       // Protocolo opcional: si falla, se muestra sin él
@@ -245,12 +218,13 @@ export class EmergencyReportComponent {
     };
 
     try {
-      const res = await this.emergencyApi.reportEmergency(payload).toPromise();
+      const res = await firstValueFrom(this.emergencyApi.reportEmergency(payload));
       if (res) {
         this.result.set(res);
       }
-    } catch (err: any) {
-      this.error.set(err?.message || 'No se pudo registrar el evento de emergencia.');
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : undefined;
+      this.error.set(message || 'No se pudo registrar el evento de emergencia.');
     } finally {
       this.submitting.set(false);
     }

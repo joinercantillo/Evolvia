@@ -86,6 +86,34 @@ describe('EmergencyOrchestrator', () => {
       );
       expect(result.eventId).toBe(2);
     });
+
+    it('should notify trainer automatically when trainerDestinationId is returned by Core', async () => {
+      service.createEmergencyEvent.mockResolvedValue({
+        id: 3,
+        userId: 123,
+        type: 'EMERGENCIA',
+        status: 'CREATED',
+        deliveryStatus: 'PENDING_DELIVERY',
+        acknowledged: false,
+        idempotencyKey: 'auto-key-3',
+        trainerDestinationId: 9,
+      } as any);
+      gateway.isTrainerConnected.mockReturnValue(true);
+      service.updateDeliveryStatus.mockResolvedValue({} as any);
+      service.getStaticProtocol.mockReturnValue({
+        title: 'Protocolo',
+        message: 'Detén',
+        steps: [],
+        contactEmergencyServices: true,
+        trainerMayNotRespond: true,
+      } as any);
+
+      const result = await orchestrator.handleEmergencyReport('123', 'EMERGENCIA');
+
+      expect(gateway.sendTrainerAlert).toHaveBeenCalledWith('9', expect.objectContaining({ eventId: 3 }));
+      expect(result.deliveryStatus).toBe('SENT');
+      expect(result.message).toContain('tiempo real');
+    });
   });
 
   describe('notifyTrainer', () => {

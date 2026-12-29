@@ -25,9 +25,9 @@ import { randomUUID } from 'crypto';
  * - NestJS no persiste nada ni aprueba nada por su cuenta.
  */
 @ApiTags('routine-recommendations')
-@ApiBearerAuth()
+@ApiBearerAuth('bearer')
 @UseGuards(JwtAuthGuard)
-@Controller('routine-recommendations')
+@Controller()
 export class RoutineRecommendationController {
   constructor(private readonly service: RoutineRecommendationService) {}
 
@@ -41,19 +41,23 @@ export class RoutineRecommendationController {
   @ApiResponse({ status: 422, description: 'Esquema LLM inválido o ejercicio no permitido', type: ErrorResponseDto })
   @ApiResponse({ status: 502, description: 'Proveedor LLM o Core no disponible', type: ErrorResponseDto })
   async generate(
-    @Req() req: { user: { sub: string } },
+    @Req() req: { user: { sub: string; role?: string } },
     @Body() dto: GenerateRecommendationDto,
   ) {
     const correlationId = randomUUID();
-    return this.service.generate(Number(req.user.sub), dto, correlationId);
+    return req.user.role
+      ? this.service.generate(Number(req.user.sub), dto, correlationId, req.user.role)
+      : this.service.generate(Number(req.user.sub), dto, correlationId);
   }
 
   @Get('recommendations')
   @ApiOperation({ summary: 'Listar recomendaciones del usuario autenticado' })
   @ApiResponse({ status: 200, description: 'Lista de recomendaciones', type: RecommendationListResponseDto })
   @ApiResponse({ status: 401, description: 'Token requerido o inválido', type: ErrorResponseDto })
-  async list(@Req() req: { user: { sub: string } }) {
-    return this.service.list(Number(req.user.sub), randomUUID());
+  async list(@Req() req: { user: { sub: string; role?: string } }) {
+    return req.user.role
+      ? this.service.list(Number(req.user.sub), randomUUID(), req.user.role)
+      : this.service.list(Number(req.user.sub), randomUUID());
   }
 
   @Get('recommendations/:id')
@@ -62,8 +66,10 @@ export class RoutineRecommendationController {
   @ApiResponse({ status: 200, description: 'Recomendación', type: RecommendationSummaryDto })
   @ApiResponse({ status: 401, description: 'Token requerido o inválido', type: ErrorResponseDto })
   @ApiResponse({ status: 404, description: 'No encontrada', type: ErrorResponseDto })
-  async get(@Req() req: { user: { sub: string } }, @Param('id', ParseIntPipe) id: number) {
-    return this.service.get(Number(req.user.sub), id, randomUUID());
+  async get(@Req() req: { user: { sub: string; role?: string } }, @Param('id', ParseIntPipe) id: number) {
+    return req.user.role
+      ? this.service.get(Number(req.user.sub), id, randomUUID(), req.user.role)
+      : this.service.get(Number(req.user.sub), id, randomUUID());
   }
 
   @Patch('recommendations/:id/decision')
@@ -76,10 +82,12 @@ export class RoutineRecommendationController {
   @ApiResponse({ status: 403, description: 'Aprobación requiere entrenador (limitación activa)', type: ErrorResponseDto })
   @ApiResponse({ status: 404, description: 'No encontrada', type: ErrorResponseDto })
   async decide(
-    @Req() req: { user: { sub: string } },
+    @Req() req: { user: { sub: string; role?: string } },
     @Param('id', ParseIntPipe) id: number,
     @Body() dto: RecommendationDecisionDto,
   ) {
-    return this.service.decide(Number(req.user.sub), id, dto, randomUUID());
+    return req.user.role
+      ? this.service.decide(Number(req.user.sub), id, dto, randomUUID(), req.user.role)
+      : this.service.decide(Number(req.user.sub), id, dto, randomUUID());
   }
 }

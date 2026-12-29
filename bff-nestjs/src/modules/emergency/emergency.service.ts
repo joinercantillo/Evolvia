@@ -340,6 +340,7 @@ export class EmergencyService implements OnModuleInit {
       deliveryStatus: data.deliveryStatus,
       acknowledged: data.acknowledged,
       idempotencyKey: data.idempotencyKey,
+      trainerDestinationId: data.trainerDestinationId ?? undefined,
     };
   }
 }

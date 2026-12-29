@@ -1,4 +1,4 @@
-# EVOLVIA — importar HU-001..HU-029 al GitHub Project #2
+﻿# EVOLVIA — importar HU-001..HU-033 al GitHub Project #2
 # Requisitos: GitHub CLI (gh) instalado y autenticado con permiso para editar Projects.
 # Ejecutar desde PowerShell: .\scripts\import-issues-to-project2.ps1
 $ErrorActionPreference = "Stop"
@@ -33,7 +33,11 @@ $IssueUrls = @(
   "https://github.com/joinercantillo/Evolvia/issues/26",
   "https://github.com/joinercantillo/Evolvia/issues/27",
   "https://github.com/joinercantillo/Evolvia/issues/28",
-  "https://github.com/joinercantillo/Evolvia/issues/29"
+  "https://github.com/joinercantillo/Evolvia/issues/29",
+  "https://github.com/joinercantillo/Evolvia/issues/57",
+  "https://github.com/joinercantillo/Evolvia/issues/58",
+  "https://github.com/joinercantillo/Evolvia/issues/59",
+  "https://github.com/joinercantillo/Evolvia/issues/60"
 )
 # Confirmar autenticación y acceso al proyecto antes de modificarlo.
 gh auth status
@@ -43,4 +47,4 @@ foreach ($Url in $IssueUrls) {
   gh project item-add $ProjectNumber --owner $Owner --url $Url
   if ($LASTEXITCODE -ne 0) { throw "Falló la importación de $Url. Corrige permisos/autenticación y vuelve a ejecutar; los elementos ya añadidos no se eliminan." }
 }
-Write-Host "Importación completada. Verifica las 29 historias en https://github.com/users/$Owner/projects/$ProjectNumber"
+Write-Host "Importación completada. Verifica las $($IssueUrls.Count) historias en https://github.com/users/$Owner/projects/$ProjectNumber"
