@@ -54,6 +54,10 @@ jobs:
         if: steps.detect.outputs.present == 'true'
         working-directory: ${{ matrix.path }}
         run: npm run lint --if-present
+      - name: UX Copy & UI Standards check
+        if: steps.detect.outputs.present == 'true'
+        working-directory: ${{ matrix.path }}
+        run: npm run check:ux-copy:warn --if-present
       - name: Tests & Coverage
         if: steps.detect.outputs.present == 'true'
         working-directory: ${{ matrix.path }}
