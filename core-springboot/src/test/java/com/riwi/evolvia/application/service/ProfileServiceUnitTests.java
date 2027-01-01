@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -15,7 +15,6 @@ import com.riwi.evolvia.application.ports.output.UserRepositoryPort;
 import com.riwi.evolvia.application.service.AuthExceptions.BadRequestException;
 import com.riwi.evolvia.application.service.ProfileExceptions.ForbiddenException;
 import com.riwi.evolvia.application.service.ProfileExceptions.NotFoundException;
-import com.riwi.evolvia.application.service.ProfileService;
 import com.riwi.evolvia.domain.Objective;
 import com.riwi.evolvia.domain.PhysicalProfile;
 import com.riwi.evolvia.domain.User;

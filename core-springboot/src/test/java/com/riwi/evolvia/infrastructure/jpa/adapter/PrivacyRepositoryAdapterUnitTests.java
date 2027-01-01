@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.jpa.adapter;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -6,7 +6,6 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import com.riwi.evolvia.domain.Privacy;
-import com.riwi.evolvia.infrastructure.jpa.adapter.PrivacyRepositoryAdapter;
 import com.riwi.evolvia.infrastructure.jpa.entity.ConsentimientoEntrenadorEntity;
 import com.riwi.evolvia.infrastructure.jpa.entity.ConsentimientoUsuarioEntity;
 import com.riwi.evolvia.infrastructure.jpa.entity.SolicitudEliminacionEntity;

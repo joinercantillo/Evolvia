@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -17,7 +17,6 @@ import com.riwi.evolvia.application.ports.input.ProfileConfirmationUseCase.Propo
 import com.riwi.evolvia.application.ports.input.ProfileUseCases;
 import com.riwi.evolvia.application.ports.input.ProfileUseCases.ProfileAggregate;
 import com.riwi.evolvia.application.service.DomainExceptions.BadRequestException;
-import com.riwi.evolvia.application.service.ProfileConfirmationService;
 import com.riwi.evolvia.domain.PhysicalProfile;
 import com.riwi.evolvia.domain.User;
 import com.riwi.evolvia.domain.UserRole;

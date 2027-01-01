@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.integration;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;

@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -24,7 +24,6 @@ import com.riwi.evolvia.application.service.DomainExceptions.BadRequestException
 import com.riwi.evolvia.application.service.DomainExceptions.ConflictException;
 import com.riwi.evolvia.application.service.DomainExceptions.ForbiddenException;
 import com.riwi.evolvia.application.service.DomainExceptions.NotFoundException;
-import com.riwi.evolvia.application.service.LimitationService;
 import com.riwi.evolvia.domain.Contraindication;
 import com.riwi.evolvia.domain.Exercise;
 import com.riwi.evolvia.domain.Limitation;

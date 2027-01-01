@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.web.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -8,7 +8,6 @@ import static org.mockito.Mockito.when;
 
 import com.riwi.evolvia.application.ports.input.ProfileConfirmationUseCase;
 import com.riwi.evolvia.application.ports.input.ProfileConfirmationUseCase.ConfirmationResult;
-import com.riwi.evolvia.infrastructure.web.controller.ProfileConfirmationController;
 import com.riwi.evolvia.infrastructure.web.dto.ProfileConfirmationDtos.ProfileConfirmationRequest;
 import com.riwi.evolvia.infrastructure.web.dto.ProfileConfirmationDtos.ProfileConfirmationResponse;
 import com.riwi.evolvia.infrastructure.web.dto.ProfileConfirmationDtos.ProposalPayload;

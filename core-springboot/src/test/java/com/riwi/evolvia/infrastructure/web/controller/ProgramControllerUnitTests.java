@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.web.controller;
 
 import com.riwi.evolvia.application.ports.input.ProgramUseCases;
 import com.riwi.evolvia.application.ports.input.ProgramUseCases.AiMetadataInput;
@@ -15,7 +15,6 @@ import com.riwi.evolvia.domain.TrainingProgramModels.ProgramSession;
 import com.riwi.evolvia.domain.TrainingProgramModels.ProgramWeek;
 import com.riwi.evolvia.domain.TrainingProgramModels.SessionExerciseDetail;
 import com.riwi.evolvia.domain.TrainingProgramModels.TrainingProgram;
-import com.riwi.evolvia.infrastructure.web.controller.ProgramController;
 import com.riwi.evolvia.infrastructure.web.dto.ProgramDtos.AiMetadataDto;
 import com.riwi.evolvia.infrastructure.web.dto.ProgramDtos.CreateProgramRequest;
 import com.riwi.evolvia.infrastructure.web.dto.ProgramDtos.CreateRecommendationRequest;

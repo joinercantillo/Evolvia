@@ -1,8 +1,7 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.web.controller;
 
 import com.riwi.evolvia.application.ports.input.EmergencyEventUseCases;
 import com.riwi.evolvia.application.service.DomainExceptions;
-import com.riwi.evolvia.infrastructure.web.controller.EmergencyController;
 import com.riwi.evolvia.infrastructure.web.dto.EmergencyDtos;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;

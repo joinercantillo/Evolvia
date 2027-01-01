@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.web.controller;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -10,7 +10,6 @@ import static org.mockito.Mockito.when;
 import com.riwi.evolvia.application.ports.input.PrivacyUseCases;
 import com.riwi.evolvia.application.service.ProfileExceptions.ForbiddenException;
 import com.riwi.evolvia.domain.Privacy;
-import com.riwi.evolvia.infrastructure.web.controller.PrivacyController;
 import com.riwi.evolvia.infrastructure.web.dto.PrivacyDtos;
 import java.time.Instant;
 import java.time.LocalDate;

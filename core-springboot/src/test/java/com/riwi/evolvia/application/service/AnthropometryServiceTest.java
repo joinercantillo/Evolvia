@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -18,7 +18,6 @@ import com.riwi.evolvia.application.ports.input.AnthropometryUseCases.ProgressHi
 import com.riwi.evolvia.application.ports.output.AnthropometricMeasurementRepositoryPort;
 import com.riwi.evolvia.application.ports.output.ProgressRecordRepositoryPort;
 import com.riwi.evolvia.application.ports.output.UserRepositoryPort;
-import com.riwi.evolvia.application.service.AnthropometryService;
 import com.riwi.evolvia.application.service.DomainExceptions.BadRequestException;
 import com.riwi.evolvia.application.service.DomainExceptions.ForbiddenException;
 import com.riwi.evolvia.application.service.DomainExceptions.NotFoundException;

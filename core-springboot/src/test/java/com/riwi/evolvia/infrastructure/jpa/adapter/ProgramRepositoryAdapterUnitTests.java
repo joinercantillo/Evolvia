@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.infrastructure.jpa.adapter;
 
 import com.riwi.evolvia.application.ports.output.ExerciseRepositoryPort;
 import com.riwi.evolvia.domain.Exercise;
@@ -9,7 +9,6 @@ import com.riwi.evolvia.domain.TrainingProgramModels.ProgramSession;
 import com.riwi.evolvia.domain.TrainingProgramModels.ProgramWeek;
 import com.riwi.evolvia.domain.TrainingProgramModels.SessionExerciseDetail;
 import com.riwi.evolvia.domain.TrainingProgramModels.TrainingProgram;
-import com.riwi.evolvia.infrastructure.jpa.adapter.ProgramRepositoryAdapter;
 import com.riwi.evolvia.infrastructure.jpa.entity.DetalleSesionEntity;
 import com.riwi.evolvia.infrastructure.jpa.entity.ProgramaEntrenamientoEntity;
 import com.riwi.evolvia.infrastructure.jpa.entity.RecomendacionIaEntity;

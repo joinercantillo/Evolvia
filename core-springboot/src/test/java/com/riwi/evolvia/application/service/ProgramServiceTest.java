@@ -1,4 +1,4 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import com.riwi.evolvia.application.ports.input.LimitationUseCases.ActorContext;
 import com.riwi.evolvia.application.ports.input.ProgramUseCases.AiMetadataInput;
@@ -25,7 +25,6 @@ import com.riwi.evolvia.application.service.DomainExceptions.ConflictException;
 import com.riwi.evolvia.application.service.DomainExceptions.ForbiddenException;
 import com.riwi.evolvia.application.service.DomainExceptions.NotFoundException;
 import com.riwi.evolvia.application.service.DomainExceptions.UnprocessableEntityException;
-import com.riwi.evolvia.application.service.ProgramService;
 import com.riwi.evolvia.domain.Contraindication;
 import com.riwi.evolvia.domain.Exercise;
 import com.riwi.evolvia.domain.Limitation;

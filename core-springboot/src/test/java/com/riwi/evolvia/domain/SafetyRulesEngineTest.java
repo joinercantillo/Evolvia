@@ -1,15 +1,8 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.domain;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import com.riwi.evolvia.domain.Contraindication;
-import com.riwi.evolvia.domain.Exercise;
-import com.riwi.evolvia.domain.Limitation;
-import com.riwi.evolvia.domain.LimitationSeverity;
-import com.riwi.evolvia.domain.LimitationStatus;
-import com.riwi.evolvia.domain.SafetyEvaluationResult;
 import com.riwi.evolvia.domain.SafetyEvaluationResult.BlockReasonCode;
-import com.riwi.evolvia.domain.SafetyRulesEngine;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;

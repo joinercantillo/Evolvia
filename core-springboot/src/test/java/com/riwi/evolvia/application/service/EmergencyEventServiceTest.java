@@ -1,8 +1,6 @@
-package com.riwi.evolvia;
+package com.riwi.evolvia.application.service;
 
 import com.riwi.evolvia.application.ports.input.EmergencyEventUseCases;
-import com.riwi.evolvia.application.service.DomainExceptions;
-import com.riwi.evolvia.application.service.EmergencyEventService;
 import com.riwi.evolvia.domain.DeliveryStatus;
 import com.riwi.evolvia.domain.EmergencyEventStatus;
 import com.riwi.evolvia.domain.EmergencyEventType;
