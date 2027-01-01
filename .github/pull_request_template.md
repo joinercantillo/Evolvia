@@ -11,12 +11,6 @@
 - [ ] NestJS no incorpora acceso directo/ORM a PostgreSQL.
 - [ ] No se modifican historias ajenas al alcance del PR.
 
-## Calidad UI/UX y Lenguaje Amigable (si el PR toca `frontend-angular/`)
-- [ ] Cero jerga técnica ni códigos internos visibles (`Core`, `BFF`, `LLM`, `allowlist`, `HU-xxx`, `Reglas v...`, `/api/v1/...`, `null`).
-- [ ] Cero enums crudos en `MAYUSCULAS` o `snake_case` en pantalla (`MANUAL`, `ATLETA`, `LEVE`, `PENDIENTE_VALIDACION`, `tabla.columna`, etc.).
-- [ ] Formularios y desplegables con opciones lógicas, etiquetas/unidades visibles y confirmación en acciones destructivas.
-- [ ] Errores HTTP sanitizados (nunca exponer `Http failure response for http://...`).
-
 ## Validación
 - [ ] Lint ejecutado.
 - [ ] Pruebas unitarias/integración ejecutadas.
