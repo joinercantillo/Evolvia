@@ -1,4 +1,4 @@
-package com.riwi.evolvia.integration;
+package com.riwi.evolvia;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
