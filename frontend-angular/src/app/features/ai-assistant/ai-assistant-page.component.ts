@@ -8,6 +8,8 @@ import {
   AiProposalItem,
 } from '../../core/models/ai-assistant.models';
 import { AiAssistantApiService } from '../../core/services/ai-assistant-api.service';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
+import { formatProposalField } from '../../shared/utils/ui-labels.util';
 
 interface ChatEntry {
   sender: 'user' | 'assistant';
@@ -18,7 +20,7 @@ interface ChatEntry {
 @Component({
   selector: 'app-ai-assistant-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, UiLabelPipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-6">
       <header class="flex flex-wrap items-start justify-between gap-4">
@@ -27,13 +29,13 @@ interface ChatEntry {
             class="inline-flex items-center gap-1.5 rounded-full border border-secondary/35 bg-secondary-container px-3 py-1 text-xs font-semibold text-secondary"
           >
             <span class="material-symbols-outlined text-sm">smart_toy</span>
-            Evolvia AI Assistant
+            Asistente EvolvIA
           </span>
           <h1 class="mt-2 text-2xl font-bold text-on-surface sm:text-3xl">
-            Asistente Conversacional con Confirmación Explícita
+            Tu Asistente de Entrenamiento
           </h1>
           <p class="mt-1 text-sm text-on-surface-variant">
-            Describe tus datos físicos, objetivos o molestias en lenguaje natural. La IA solo propone: tú revisas, editas y confirmas antes de guardar en el Core.
+            Cuéntanos tus medidas, objetivos o molestias con tus propias palabras. Tú siempre revisas, editas y confirmas antes de guardar cambios en tu perfil.
           </p>
         </div>
         <a
@@ -52,8 +54,8 @@ interface ChatEntry {
 
       @if (confirmationResult(); as conf) {
         <div class="rounded-2xl border border-primary/40 bg-primary-container p-4 text-sm text-primary">
-          <strong>{{ conf.message || 'Datos confirmados enviados al Core.' }}</strong>
-          <span class="ml-2 font-mono text-xs">({{ conf.sent }} dato(s) enviados)</span>
+          <strong>{{ conf.message || '¡Listo! Guardamos los cambios en tu perfil.' }}</strong>
+          <span class="ml-2 text-xs">({{ conf.sent }} dato(s) guardados)</span>
         </div>
       }
 
@@ -62,8 +64,8 @@ interface ChatEntry {
         <div class="flex flex-col rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-6">
           <div class="flex items-center justify-between border-b border-outline-variant pb-3">
             <h2 class="text-base font-bold text-on-surface">Conversación</h2>
-            @if (conversation(); as conv) {
-              <span class="font-mono text-[11px] text-secondary">ID: {{ conv.conversationId.slice(0, 8) }}</span>
+            @if (conversation()) {
+              <span class="text-[11px] font-medium text-secondary">Sesión activa</span>
             }
           </div>
 
@@ -120,15 +122,15 @@ interface ChatEntry {
           </div>
         </div>
 
-        <!-- Panel de propuestas estructuradas DER -->
+        <!-- Panel de sugerencias detectadas -->
         <div class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-6">
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant pb-3">
             <div>
               <h2 class="text-base font-bold text-on-surface">
-                Propuestas extraídas ({{ proposals().length }})
+                Datos detectados para tu perfil ({{ proposals().length }})
               </h2>
               <p class="text-xs text-on-surface-variant">
-                Confirmadas listas para Core: <strong class="font-mono text-primary">{{ confirmedCount() }}</strong>
+                Confirmados listos para guardar: <strong class="font-mono text-primary">{{ confirmedCount() }}</strong>
               </p>
             </div>
             <button
@@ -137,7 +139,7 @@ interface ChatEntry {
               (click)="sendConfirmedToCore()"
               class="rounded-xl bg-secondary px-3.5 py-2 text-xs font-bold text-on-primary transition hover:brightness-110 disabled:opacity-40"
             >
-              {{ sendingToCore() ? 'Enviando...' : 'Enviar confirmados al Core' }}
+              {{ sendingToCore() ? 'Guardando...' : 'Guardar en mi perfil' }}
             </button>
           </div>
 
@@ -149,7 +151,7 @@ interface ChatEntry {
 
           @if (proposals().length === 0) {
             <p class="mt-4 rounded-xl border border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-              Aquí aparecerán los campos detectados (perfil físico, objetivos, mediciones o limitaciones) para tu validación individual antes de persistir.
+              Aquí aparecerán los datos que detectemos en tu mensaje (medidas, objetivos o molestias) para que los apruebes antes de guardar.
             </p>
           } @else {
             <div class="mt-4 space-y-3">
@@ -157,13 +159,13 @@ interface ChatEntry {
                 <article class="rounded-xl border border-outline-variant bg-surface p-3.5">
                   <div class="flex items-start justify-between gap-2">
                     <div>
-                      <span class="font-mono text-[11px] font-bold text-secondary">
-                        {{ item.entity }}.{{ item.attribute }}
+                      <span class="text-xs font-bold text-secondary">
+                        {{ fieldLabel(item.entity, item.attribute) }}
                       </span>
                       <p class="mt-1 text-sm font-bold text-on-surface">{{ item.value }}</p>
                       @if (item.evidence) {
                         <p class="mt-0.5 text-[11px] text-on-surface-variant">
-                          Evidencia: "{{ item.evidence }}"
+                          Según lo que nos dijiste: "{{ item.evidence }}"
                         </p>
                       }
                       @if (item.clarificationQuestion) {
@@ -181,7 +183,7 @@ interface ChatEntry {
                             : 'rounded-full border border-tertiary/40 bg-tertiary-container px-2.5 py-0.5 text-[10px] font-bold text-tertiary'
                       "
                     >
-                      {{ item.status }}
+                      {{ item.status | uiLabel:'proposalStatus' }}
                     </span>
                   </div>
 
@@ -270,6 +272,10 @@ export class AiAssistantPageComponent {
     () => this.proposals().filter((p) => p.status === 'CONFIRMED').length,
   );
 
+  fieldLabel(entity: string, attribute: string): string {
+    return formatProposalField(entity, attribute);
+  }
+
   useQuickPrompt(text: string): void {
     this.messageDraft = text;
   }
@@ -300,7 +306,7 @@ export class AiAssistantPageComponent {
           ...list,
           {
             sender: 'assistant',
-            text: `Detecté ${conv.proposals.length} propuesta(s) estructurada(s). Revisa, edita o confirma cada una antes de enviar al Core.`,
+            text: `Encontré ${conv.proposals.length} dato(s) nuevo(s) para actualizar tu perfil. Revísalos, edítalos o confírmalos antes de guardar.`,
             timestamp: new Date().toISOString(),
           },
         ]);

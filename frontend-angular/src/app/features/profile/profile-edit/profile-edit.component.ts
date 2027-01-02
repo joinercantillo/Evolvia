@@ -27,6 +27,13 @@ export class ProfileEditComponent implements OnInit {
   private readonly profileApi = inject(ProfileApiService);
 
   readonly activityLevels = ACTIVITY_LEVEL_OPTIONS;
+  readonly genderOptions = [
+    { value: '', label: 'Prefiero no decirlo' },
+    { value: 'Femenino', label: 'Femenino' },
+    { value: 'Masculino', label: 'Masculino' },
+    { value: 'No binario', label: 'No binario' },
+    { value: 'Otro', label: 'Otro' },
+  ] as const;
   readonly limits = PROFILE_LIMITS;
   readonly sensitiveNotice = SENSITIVE_DATA_NOTICE;
 

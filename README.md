@@ -46,6 +46,31 @@ flowchart TB
 - Con limitaciones físicas, una recomendación queda pendiente de aprobación por entrenador certificado.
 - Dolor agudo/emergencia excluye la IA y activa protocolo estático y alerta WebSocket.
 
+## Arranque rápido con Docker (stack completo)
+
+Desde la raíz del repositorio puedes levantar **PostgreSQL, Core Spring Boot, BFF NestJS y Frontend Angular** con un único archivo `.env` y un solo comando:
+
+```bash
+cp .env.example .env
+docker compose up -d --build
+```
+
+Servicios disponibles:
+- **Frontend Angular (SPA):** `http://localhost:4200`
+- **BFF NestJS (API `/api/v1` y Swagger):** `http://localhost:3000/api/docs`
+- **Core Spring Boot (Health / Readiness):** `http://localhost:8081/actuator/health/readiness`
+- **PostgreSQL desarrollo:** `localhost:5432` (persistido en volumen `evolvia_pgdata`)
+
+Para reconstruir tras cambios de código conservando los datos de PostgreSQL:
+```bash
+docker compose up -d --build
+```
+
+Para levantar únicamente la base de datos aislada de pruebas (`postgres-test` en puerto `5433`):
+```bash
+docker compose --profile test up -d postgres-test
+```
+
 ## Flujo funcional principal
 
 1. Usuario se registra.

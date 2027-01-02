@@ -18,29 +18,32 @@ cp .env.example .env
 
 > Nunca subas archivos `.env` reales al repositorio (`.gitignore` los excluye por defecto).
 
-## 2. Levantar PostgreSQL de desarrollo
+## 2. Levantar el stack completo o solo PostgreSQL de desarrollo
+
+### Opción A — Stack completo en Docker (PostgreSQL + Core + BFF + Frontend)
+```bash
+docker compose up -d --build
+```
+Esto construye y levanta en orden `postgres` (`5432`) → `core-springboot` (`8081`) → `bff-nestjs` (`3000`) → `frontend-angular` (`4200`) compartiendo `CORE_INTERNAL_API_KEY` desde el `.env` raíz, manteniendo la persistencia en el volumen `evolvia_pgdata` entre reconstrucciones.
+
+### Opción B — Solo PostgreSQL (para correr Core/BFF/Frontend manualmente)
 ```bash
 docker compose up -d postgres
 ```
 
-Verifica que el contenedor esté saludable:
+Verifica que los contenedores estén saludables:
 ```bash
 docker compose ps
 ```
 
-## 3. Ejecutar el Core Spring Boot (perfil `dev`)
+## 3. Ejecutar el Core Spring Boot manualmente (perfil `dev`)
 Al arrancar en perfil `dev`, Flyway aplica automáticamente:
-1. `core-springboot/src/main/resources/db/migration/V1__init_schema.sql`: crea las **18 entidades del DER actualizado** (`usuario`, `perfil_fisico`, `objetivo`, `limitacion`, `entrenador`, `consentimiento_entrenador`, `ranking_entrenador`, `ejercicio`, `contraindicacion`, `recomendacion_ia`, `consulta_asesoria`, `medicion_antropometrica`, `registro_progreso`, `programa_entrenamiento`, `semana_programa`, `sesion_entrenamiento`, `detalle_sesion` y `notificaciones`).
+1. `core-springboot/src/main/resources/db/migration/V1__init_schema.sql` y migraciones posteriores: crea el esquema completo en PostgreSQL.
 2. `core-springboot/src/main/resources/db/seed/R__seed_dev_data.sql`: carga datos **100% ficticios** de manera **idempotente** (`ON CONFLICT DO NOTHING`, sin duplicados y sin datos personales reales).
 
 ```bash
 cd core-springboot
 ./mvnw spring-boot:run
-```
-
-Opcionalmente puedes levantar el Core también en Docker:
-```bash
-docker compose --profile app up -d --build
 ```
 
 ## 4. Verificar Health y Readiness (dependencia PostgreSQL)

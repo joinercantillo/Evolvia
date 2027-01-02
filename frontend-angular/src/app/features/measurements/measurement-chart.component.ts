@@ -24,7 +24,7 @@ export interface ChartPoint {
           <span class="material-symbols-outlined mb-2 text-3xl text-on-surface-variant">show_chart</span>
           <p class="text-sm font-semibold text-on-surface">Sin datos registrados para {{ label() }}</p>
           <p class="mt-1 text-xs text-on-surface-variant">
-            Los registros sin este indicador se mantienen vacíos (null) y nunca se grafican como 0.
+            Si un día no registraste esta medida, simplemente la dejamos sin marcar en la gráfica.
           </p>
         </div>
       } @else {
@@ -132,7 +132,7 @@ export interface ChartPoint {
               <span>
                 {{ missingCount() }}
                 {{ missingCount() === 1 ? 'medición no incluye' : 'mediciones no incluyen' }}
-                este indicador; se omiten como brechas sin convertirlas en 0.
+                esta medida; esos días se dejan en blanco para mostrar tu progreso real.
               </span>
             </p>
           }

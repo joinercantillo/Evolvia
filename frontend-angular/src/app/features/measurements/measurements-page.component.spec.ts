@@ -91,7 +91,7 @@ describe('MeasurementsPageComponent', () => {
     // El valor 0 sí aparece en la tabla como "0 %" y el null como "—"
     expect(el.textContent).toContain('0 %');
     expect(el.textContent).toContain('—');
-    expect(el.textContent).toContain('1 medición no incluye este indicador');
+    expect(el.textContent).toContain('1 medición no incluye esta medida');
   });
 
   it('muestra estado vacío cuando el usuario aún no tiene mediciones', async () => {

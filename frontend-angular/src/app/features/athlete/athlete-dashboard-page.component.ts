@@ -12,13 +12,16 @@ import { DashboardApiService } from '../../core/services/dashboard-api.service';
 import { LimitationsApiService } from '../../core/services/limitations-api.service';
 import { ProgramsApiService } from '../../core/services/programs-api.service';
 import { RecommendationsApiService } from '../../core/services/recommendations-api.service';
+import { FriendlyDatePipe } from '../../shared/pipes/friendly-date.pipe';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
+import { formatProposalField } from '../../shared/utils/ui-labels.util';
 
 export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
 
 @Component({
   selector: 'app-athlete-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, UiLabelPipe, FriendlyDatePipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-5">
       <header class="flex flex-wrap items-start justify-between gap-4">
@@ -27,22 +30,22 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
             class="inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-container px-3 py-1 text-xs font-semibold text-primary"
           >
             <span class="material-symbols-outlined text-sm" aria-hidden="true">sprint</span>
-            Portal Atleta
+            Tu espacio
           </span>
           <h1 class="mt-2 font-headline text-2xl font-bold text-on-surface sm:text-3xl">
             {{ summary()?.displayName || 'Panel de Entrenamiento' }}
           </h1>
           <p class="mt-1 text-xs text-on-surface-variant sm:text-sm">
-            Consulta tu resumen, plan semanal, seguridad física y copiloto IA desde un mismo panel.
+            Consulta tu resumen, plan semanal, seguridad física y asistente IA desde un mismo lugar.
           </p>
         </div>
 
         @if (activeProgram(); as prog) {
           <span
-            class="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary-container px-3 py-1.5 font-mono text-xs font-semibold text-primary tabular-nums"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary-container px-3 py-1.5 text-xs font-semibold text-primary tabular-nums"
           >
             <span class="material-symbols-outlined text-[15px]" aria-hidden="true">calendar_today</span>
-            {{ prog.weeksCount }} sem · {{ prog.validationStatus }}
+            {{ prog.weeksCount }} {{ prog.weeksCount === 1 ? 'semana' : 'semanas' }} · {{ prog.validationStatus | uiLabel:'status' }}
           </span>
         }
       </header>
@@ -109,7 +112,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
         } @else if (summary(); as data) {
           @if (data.partialFailures.length > 0) {
             <div class="rounded-xl border border-tertiary/40 bg-tertiary-container/40 p-3 text-xs text-tertiary">
-              Servicios no disponibles al consolidar el panel: {{ data.partialFailures.join(', ') }}.
+              Algunos datos no pudieron cargarse en este momento. Intenta actualizar en unos segundos.
             </div>
           }
 
@@ -121,7 +124,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
               <div class="min-w-0">
                 <p class="font-mono text-xl font-bold text-on-surface tabular-nums">{{ data.bmi ?? '—' }}</p>
                 <p class="text-xs text-on-surface-variant">
-                  IMC · {{ data.onboardingCompleted ? 'Perfil completo' : 'Onboarding pendiente' }}
+                  IMC · {{ data.onboardingCompleted ? 'Perfil completo' : 'Completa tu perfil' }}
                 </p>
               </div>
             </article>
@@ -213,10 +216,10 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-base font-bold text-on-surface">
-                  {{ programDetail()?.name || 'Mi Plan y Rutina IA' }}
+                  {{ programDetail()?.name || 'Mi Plan de Entrenamiento' }}
                 </h2>
                 <p class="text-xs text-on-surface-variant">
-                  Vista vinculada al programa real almacenado en el Core.
+                  Aquí ves tu plan de entrenamiento actual organizado por semanas.
                 </p>
               </div>
               <div class="flex items-center gap-2">
@@ -260,7 +263,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
                     @for (session of week.sessions; track session.id) {
                       <div class="space-y-2 rounded-lg border border-outline-variant bg-surface-container-low p-3">
                         <div class="flex items-center justify-between gap-2 text-xs">
-                          <span class="font-semibold text-on-surface">{{ session.status }}</span>
+                          <span class="font-semibold text-on-surface">{{ session.status | uiLabel:'status' }}</span>
                           <span class="font-mono text-on-surface-variant tabular-nums">
                             {{ session.durationMin ? session.durationMin + ' min' : 'Duración por definir' }}
                           </span>
@@ -281,7 +284,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
                                 </div>
                                 @if (ex.muscleGroup) {
                                   <span class="rounded bg-secondary-container px-2 py-0.5 text-[10px] font-semibold text-secondary">
-                                    {{ ex.muscleGroup }}
+                                    {{ ex.muscleGroup | uiLabel:'muscleGroup' }}
                                   </span>
                                 }
                               </div>
@@ -325,12 +328,14 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
                 @for (rec of recommendations(); track rec.id) {
                   <article class="rounded-xl border border-outline-variant bg-surface p-3 text-xs space-y-1">
                     <div class="flex items-center justify-between gap-2">
-                      <p class="font-semibold text-on-surface">{{ rec.programName || 'Recomendación #' + rec.id }}</p>
+                      <p class="font-semibold text-on-surface">{{ rec.programName || 'Plan sugerido' }}</p>
                       <span class="rounded bg-tertiary-container px-2 py-0.5 text-[10px] font-bold text-tertiary">
-                        {{ rec.validationStatus }}
+                        {{ rec.validationStatus | uiLabel:'status' }}
                       </span>
                     </div>
-                    <p class="font-mono text-[11px] text-on-surface-variant">{{ rec.weeksCount }} sem · {{ rec.generatedAt }}</p>
+                    <p class="text-[11px] text-on-surface-variant">
+                      {{ rec.weeksCount }} {{ rec.weeksCount === 1 ? 'semana' : 'semanas' }} · {{ rec.generatedAt | friendlyDate }}
+                    </p>
                   </article>
                 }
               </div>
@@ -357,7 +362,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
                   <div class="rounded-xl border border-outline-variant bg-surface p-3 text-xs">
                     <div class="flex items-center justify-between gap-2">
                       <span class="font-bold text-on-surface">{{ lim.bodyZone }}</span>
-                      <span class="rounded bg-tertiary-container px-2 py-0.5 text-[10px] font-bold text-tertiary">{{ lim.severity }}</span>
+                      <span class="rounded bg-tertiary-container px-2 py-0.5 text-[10px] font-bold text-tertiary">{{ lim.severity | uiLabel:'severity' }}</span>
                     </div>
                     @if (lim.description) {
                       <p class="mt-1 text-on-surface-variant">{{ lim.description }}</p>
@@ -370,10 +375,8 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-7 space-y-3">
             <div class="flex items-center justify-between">
-              <h2 class="text-sm font-bold text-on-surface">Allowlist determinista del Core</h2>
-              @if (safeExercises(); as safe) {
-                <span class="font-mono text-[11px] text-secondary">v{{ safe.rulesVersion }}</span>
-              }
+              <h2 class="text-sm font-bold text-on-surface">Ejercicios seguros para ti</h2>
+              <a routerLink="/ejercicios" class="text-xs font-semibold text-primary hover:underline">Ver catálogo →</a>
             </div>
             @if (safeExercises(); as safe) {
               <div class="grid gap-3 sm:grid-cols-2">
@@ -386,9 +389,9 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
                   </ul>
                 </div>
                 <div class="rounded-xl border border-error/30 bg-surface p-3.5">
-                  <p class="text-xs font-bold text-error">Bloqueados ({{ safe.blockedExercises.length }})</p>
+                  <p class="text-xs font-bold text-error">Evitados por seguridad ({{ safe.blockedExercises.length }})</p>
                   @if (safe.blockedExercises.length === 0) {
-                    <p class="mt-2 text-xs text-on-surface-variant">Sin bloqueos activos.</p>
+                    <p class="mt-2 text-xs text-on-surface-variant">Sin restricciones activas.</p>
                   } @else {
                     <ul class="mt-2 space-y-1.5 text-xs text-on-error-container">
                       @for (ex of safe.blockedExercises.slice(0, 6); track ex.exerciseId) {
@@ -400,21 +403,21 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
               </div>
             } @else {
               <p class="rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-                La evaluación determinista aparecerá aquí en cuanto el Core responda tu allowlist.
+                Aquí verás qué ejercicios son seguros para ti según tus lesiones o limitaciones registradas.
               </p>
             }
           </section>
         </div>
       }
 
-      <!-- SUBPANEL 4: COPILOTO IA EMBEBIDO (conectado a AiAssistantApiService, cero respuestas falsas) -->
+      <!-- SUBPANEL 4: ASISTENTE IA EMBEBIDO -->
       @if (activeTab() === 'copiloto') {
         <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold text-primary">Evolvia AI · Consulta y captura rápida</h2>
+              <h2 class="text-base font-bold text-primary">Asistente EvolvIA · Consulta rápida</h2>
               <p class="text-xs text-on-surface-variant">
-                Envía un mensaje al endpoint real del asistente; las propuestas estructuradas devueltas por el backend se mostrarán aquí.
+                Escríbele al asistente tus cambios o dudas; las sugerencias para actualizar tu perfil aparecerán aquí para que las revises.
               </p>
             </div>
             <a routerLink="/asistente-ia" class="text-xs font-semibold text-primary hover:underline">
@@ -427,7 +430,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
               type="text"
               [(ngModel)]="copilotPrompt"
               (keyup.enter)="sendCopilotMessage()"
-              placeholder="Escribe datos físicos, objetivo o molestia para extraer propuestas..."
+              placeholder="Ej. Peso 74 kg, quiero perder grasa o me molesta la rodilla..."
               class="flex-1 rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant focus:border-primary focus:outline-none"
             />
             <button
@@ -436,7 +439,7 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
               (click)="sendCopilotMessage()"
               class="rounded-xl bg-primary px-4 py-2.5 text-xs font-bold text-on-primary transition hover:brightness-110 disabled:opacity-50"
             >
-              {{ copilotSending() ? 'Enviando...' : 'Consultar IA' }}
+              {{ copilotSending() ? 'Enviando...' : 'Consultar asistente' }}
             </button>
           </div>
 
@@ -448,18 +451,18 @@ export type AthletePanelTab = 'resumen' | 'plan' | 'seguridad' | 'copiloto';
 
           @if (copilotConversation(); as conv) {
             <div class="space-y-2 rounded-xl border border-outline-variant bg-surface p-4">
-              <p class="font-mono text-[11px] text-secondary">
-                Conversación {{ conv.conversationId.slice(0, 8) }} · {{ conv.proposals.length }} propuesta(s) recibida(s)
+              <p class="text-xs font-medium text-secondary">
+                Conversación actual · {{ conv.proposals.length }} dato(s) detectado(s)
               </p>
               @if (conv.proposals.length === 0) {
-                <p class="text-xs text-on-surface-variant">La IA no detectó campos estructurados en este mensaje.</p>
+                <p class="text-xs text-on-surface-variant">No detectamos cambios nuevos para tu perfil en este mensaje.</p>
               } @else {
                 <div class="grid gap-2 sm:grid-cols-2">
                   @for (p of conv.proposals; track p.proposalId) {
                     <div class="rounded-lg border border-outline-variant bg-surface-container-low p-2.5 text-xs">
-                      <span class="font-mono text-[11px] text-secondary">{{ p.entity }}.{{ p.attribute }}</span>
+                      <span class="text-[11px] font-semibold text-secondary">{{ fieldLabel(p.entity, p.attribute) }}</span>
                       <p class="mt-0.5 font-semibold text-on-surface">{{ p.value }}</p>
-                      <span class="text-[10px] text-on-surface-variant">Estado: {{ p.status }}</span>
+                      <span class="text-[10px] text-on-surface-variant">Estado: {{ p.status | uiLabel:'proposalStatus' }}</span>
                     </div>
                   }
                 </div>
@@ -484,10 +487,14 @@ export class AthleteDashboardPageComponent implements OnInit {
 
   readonly tabs: ReadonlyArray<{ id: AthletePanelTab; label: string; icon: string }> = [
     { id: 'resumen', label: 'Resumen', icon: 'space_dashboard' },
-    { id: 'plan', label: 'Mi Plan y Rutina IA', icon: 'event_note' },
-    { id: 'seguridad', label: 'Limitaciones y Allowlist', icon: 'healing' },
-    { id: 'copiloto', label: 'Copiloto IA', icon: 'smart_toy' },
+    { id: 'plan', label: 'Mi Plan y Rutina', icon: 'event_note' },
+    { id: 'seguridad', label: 'Lesiones y cuidados', icon: 'healing' },
+    { id: 'copiloto', label: 'Asistente IA', icon: 'smart_toy' },
   ];
+
+  fieldLabel(entity: string, attribute: string): string {
+    return formatProposalField(entity, attribute);
+  }
 
   readonly activeTab = signal<AthletePanelTab>('resumen');
   readonly planViewMode = signal<'semanal' | 'diaria'>('semanal');

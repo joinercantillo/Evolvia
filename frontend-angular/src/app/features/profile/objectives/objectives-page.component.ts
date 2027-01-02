@@ -14,11 +14,12 @@ import {
   notPastDateValidator,
   optionalPositiveNumberValidator,
 } from '../../../core/validators/profile.validators';
+import { UiLabelPipe } from '../../../shared/pipes/ui-label.pipe';
 
 @Component({
   selector: 'app-objectives-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule],
+  imports: [CommonModule, ReactiveFormsModule, UiLabelPipe],
   templateUrl: './objectives-page.component.html',
 })
 export class ObjectivesPageComponent implements OnInit {
@@ -31,6 +32,7 @@ export class ObjectivesPageComponent implements OnInit {
   readonly objectives = signal<ObjectiveView[]>([]);
   readonly draftObjective = signal<ObjectiveView | null>(null);
   readonly editingId = signal<string | null>(null);
+  readonly pendingDeleteId = signal<string | null>(null);
   readonly isSaving = signal<boolean>(false);
   readonly feedback = signal<string | null>(null);
   readonly errorMessage = signal<string | null>(null);
@@ -167,8 +169,26 @@ export class ObjectivesPageComponent implements OnInit {
     });
   }
 
+  get selectedPresetMeta() {
+    const code = this.form.controls.preset.value;
+    return this.presets.find((p) => p.value === code) ?? this.presets[0];
+  }
+
+  unitHintForType(type: string): string {
+    return this.presets.find((p) => p.value === type)?.unitHint ?? '';
+  }
+
+  requestDelete(item: ObjectiveView): void {
+    this.pendingDeleteId.set(item.id);
+  }
+
+  cancelDelete(): void {
+    this.pendingDeleteId.set(null);
+  }
+
   deleteObjective(item: ObjectiveView): void {
     this.errorMessage.set(null);
+    this.pendingDeleteId.set(null);
     this.profileApi.deleteObjective(item.id).subscribe({
       next: () => {
         this.feedback.set('Objetivo eliminado.');

@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   ContraindicationItem,
   ContraindicationListResponse,
@@ -70,15 +71,8 @@ export class LimitationsApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const msg =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(
-        () => new Error(msg || 'Error al comunicarse con el servicio de limitaciones.'),
-      );
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado al consultar limitaciones.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos actualizar tus limitaciones físicas. Intenta de nuevo.'),
+    );
   }
 }

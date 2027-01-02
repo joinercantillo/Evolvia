@@ -172,18 +172,17 @@
 
           <div>
             <label for="ob-gender" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">
-              Género <span class="font-normal text-on-surface-variant/75">(opcional — solo si deseas declararlo)</span>
+              Género <span class="font-normal text-on-surface-variant/75">(opcional)</span>
             </label>
-            <input
+            <select
               id="ob-gender"
-              type="text"
               formControlName="gender"
-              placeholder="Ej. Femenino, Masculino, No binario o dejar vacío"
-              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-primary focus:outline-none"
-            />
-            @if (personalForm.controls.gender.touched && personalForm.controls.gender.invalid) {
-              <p class="mt-1 text-xs text-error">El género no puede superar 50 caracteres.</p>
-            }
+              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+            >
+              @for (opt of genderOptions; track opt.value) {
+                <option [value]="opt.value" class="bg-surface-container text-on-surface">{{ opt.label }}</option>
+              }
+            </select>
           </div>
         </div>
       </section>
@@ -199,8 +198,8 @@
               <span class="material-symbols-outlined text-xl">person</span>
             </span>
             <div>
-              <h2 class="text-base font-bold text-on-surface">Biometría base</h2>
-              <p class="text-xs text-on-surface-variant">Medidas actuales para personalizar tu rutina</p>
+              <h2 class="text-base font-bold text-on-surface">Tus medidas actuales</h2>
+              <p class="text-xs text-on-surface-variant">Medidas iniciales para personalizar tu rutina</p>
             </div>
           </div>
 
@@ -267,20 +266,28 @@
         </div>
 
         <div class="mt-4">
-          <label for="ob-activity" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">
+          <p class="mb-2 block text-xs font-semibold text-on-surface-variant">
             Nivel de actividad *
-          </label>
-          <select
-            id="ob-activity"
-            formControlName="activityLevel"
-            class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
-          >
+          </p>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Nivel de actividad">
             @for (opt of activityLevels; track opt.value) {
-              <option [value]="opt.value" class="bg-surface-container text-on-surface">
-                {{ opt.label }} — {{ opt.description }}
-              </option>
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="physicalForm.controls.activityLevel.value === opt.value"
+                (click)="selectActivityLevel(opt.value)"
+                class="rounded-xl border p-3 text-left transition"
+                [class]="
+                  physicalForm.controls.activityLevel.value === opt.value
+                    ? 'border-primary bg-primary-container text-on-surface'
+                    : 'border-outline-variant bg-surface-container text-on-surface-variant hover:border-primary/40 hover:text-on-surface'
+                "
+              >
+                <p class="text-xs font-bold text-on-surface">{{ opt.label }}</p>
+                <p class="mt-0.5 text-[11px] leading-snug text-on-surface-variant">{{ opt.description }}</p>
+              </button>
             }
-          </select>
+          </div>
         </div>
       </section>
     </div>
@@ -446,11 +453,11 @@
           </span>
           <div>
             <h2 class="text-base font-bold text-on-surface">Valor meta y fecha límite</h2>
-            <p class="text-xs text-on-surface-variant">Opcionales — si no tienes un número exacto aún, no inventes datos</p>
+            <p class="text-xs text-on-surface-variant">Opcionales: si todavía no tienes una cifra o fecha exacta, puedes dejarlos vacíos.</p>
           </div>
         </div>
 
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label for="ob-target" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">
               Valor meta ({{ selectedPresetMeta.unitHint }})
@@ -488,21 +495,6 @@
                 {{ objectiveForm.controls.deadline.errors['pastDate'] || objectiveForm.controls.deadline.errors['invalidDate'] }}
               </p>
             }
-          </div>
-
-          <div>
-            <label for="ob-status" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">
-              Estado inicial
-            </label>
-            <select
-              id="ob-status"
-              formControlName="status"
-              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
-            >
-              @for (st of objectiveStatuses; track st.value) {
-                <option [value]="st.value" class="bg-surface-container text-on-surface">{{ st.label }}</option>
-              }
-            </select>
           </div>
         </div>
       </section>
@@ -604,7 +596,7 @@
             <div class="flex justify-between gap-2">
               <dt class="text-on-surface-variant">Estado</dt>
               <dd class="rounded bg-primary-container px-2 py-0.5 font-semibold text-primary">
-                {{ objectiveForm.controls.status.value }}
+                {{ objectiveForm.controls.status.value | uiLabel:'status' }}
               </dd>
             </div>
           </dl>

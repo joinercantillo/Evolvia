@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, finalize, tap, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   AuthenticatedUser,
   LoginRequest,
@@ -202,16 +203,10 @@ export class AuthApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return throwError(() => new Error('No pudimos conectarnos con el servidor.'));
-      }
-      const serverError = error.error as { message?: string | string[] } | null;
-      const message = Array.isArray(serverError?.message)
-        ? serverError.message.join('. ')
-        : serverError?.message;
-      return throwError(() => new Error(message || error.message || 'Error de autenticación.'));
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos completar la autenticación. Inténtalo de nuevo.', {
+        0: 'No pudimos conectarnos con el servidor.',
+      }),
+    );
   }
 }

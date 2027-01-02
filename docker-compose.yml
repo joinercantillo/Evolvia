@@ -44,13 +44,15 @@ services:
       context: ./core-springboot
       dockerfile: Dockerfile
     container_name: evolvia-core-springboot
-    profiles: ["app"]
+    restart: unless-stopped
     depends_on:
       postgres:
         condition: service_healthy
     environment:
       SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
       CORE_PORT: ${CORE_PORT:-8081}
+      CORE_INTERNAL_API_KEY: ${CORE_INTERNAL_API_KEY:-evolvia-dev-internal-key}
+      REFRESH_TOKEN_EXPIRATION_DAYS: ${REFRESH_TOKEN_EXPIRATION_DAYS:-7}
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-evolvia_dev}
       DB_USERNAME: ${POSTGRES_USER:-evolvia_core}
       DB_PASSWORD: ${POSTGRES_PASSWORD:-evolvia_dev_pass}
@@ -61,6 +63,64 @@ services:
       interval: 10s
       timeout: 5s
       retries: 12
+      start_period: 25s
+    networks:
+      - evolvia-private
+
+  bff-nestjs:
+    build:
+      context: ./bff-nestjs
+      dockerfile: Dockerfile
+    container_name: evolvia-bff-nestjs
+    restart: unless-stopped
+    depends_on:
+      core-springboot:
+        condition: service_healthy
+    environment:
+      PORT: ${BFF_PORT:-3000}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:4200}
+      CORE_URL: http://core-springboot:${CORE_PORT:-8081}
+      CORE_INTERNAL_API_KEY: ${CORE_INTERNAL_API_KEY:-evolvia-dev-internal-key}
+      CORE_TIMEOUT_MS: ${CORE_TIMEOUT_MS:-10000}
+      JWT_SECRET: ${JWT_SECRET:-evolvia-dev-jwt-secret-local-only-min-32-chars}
+      JWT_EXPIRES_IN_SECONDS: ${JWT_EXPIRES_IN_SECONDS:-900}
+      LLM_PROVIDER: ${LLM_PROVIDER:-mock}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-gemini-2.5-flash-lite}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_TIMEOUT_MS: ${LLM_TIMEOUT_MS:-30000}
+      AI_ASSISTANT_TTL_MINUTES: ${AI_ASSISTANT_TTL_MINUTES:-60}
+      AI_ASSISTANT_MAX_MESSAGE_CHARS: ${AI_ASSISTANT_MAX_MESSAGE_CHARS:-2000}
+      AI_ASSISTANT_MAX_MESSAGES: ${AI_ASSISTANT_MAX_MESSAGES:-200}
+      AI_ASSISTANT_MAX_PROPOSALS: ${AI_ASSISTANT_MAX_PROPOSALS:-50}
+    ports:
+      - "${BFF_PORT:-3000}:${BFF_PORT:-3000}"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${BFF_PORT:-3000}/api/docs-json > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - evolvia-private
+
+  frontend-angular:
+    build:
+      context: ./frontend-angular
+      dockerfile: Dockerfile
+    container_name: evolvia-frontend-angular
+    restart: unless-stopped
+    depends_on:
+      bff-nestjs:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 5s
     networks:
       - evolvia-private
 

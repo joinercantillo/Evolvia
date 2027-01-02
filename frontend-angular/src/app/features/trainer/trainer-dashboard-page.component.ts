@@ -10,13 +10,16 @@ import { DashboardApiService } from '../../core/services/dashboard-api.service';
 import { ExercisesApiService } from '../../core/services/exercises-api.service';
 import { LimitationsApiService } from '../../core/services/limitations-api.service';
 import { RecommendationsApiService } from '../../core/services/recommendations-api.service';
+import { FriendlyDatePipe } from '../../shared/pipes/friendly-date.pipe';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
+import { formatUiLabel } from '../../shared/utils/ui-labels.util';
 
 export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
 
 @Component({
   selector: 'app-trainer-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, UiLabelPipe, FriendlyDatePipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-5">
       <header class="flex flex-wrap items-start justify-between gap-4">
@@ -25,13 +28,13 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
             class="inline-flex items-center gap-1.5 rounded-full border border-secondary/35 bg-secondary-container px-3 py-1 text-xs font-semibold text-secondary"
           >
             <span class="material-symbols-outlined text-sm" aria-hidden="true">clinical_notes</span>
-            Portal Entrenador Digital
+            Portal Entrenador
           </span>
           <h1 class="mt-2 font-headline text-2xl font-bold text-on-surface sm:text-3xl">
-            Consola de Supervisión y Validación Clínica
+            Supervisión y Revisión de Planes
           </h1>
           <p class="mt-1 text-xs text-on-surface-variant sm:text-sm">
-            Cambia de subpanel para auditar recomendaciones IA, revisar contraindicaciones o monitorear alertas.
+            Cambia de pestaña para revisar rutinas sugeridas, consultar contraindicaciones o ver alertas.
           </p>
         </div>
       </header>
@@ -141,14 +144,14 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
                   >
                     <div class="min-w-0">
                       <p class="truncate text-xs font-bold text-on-surface">
-                        {{ item.programName || 'Recomendación #' + item.id }}
+                        {{ item.programName || 'Plan sugerido' }}
                       </p>
-                      <p class="mt-0.5 font-mono text-[11px] text-on-surface-variant">
-                        #{{ item.id }} · {{ item.weeksCount }} sem
+                      <p class="mt-0.5 text-[11px] text-on-surface-variant">
+                        {{ item.weeksCount }} {{ item.weeksCount === 1 ? 'semana' : 'semanas' }} · {{ item.generatedAt | friendlyDate:false }}
                       </p>
                     </div>
                     <span class="shrink-0 rounded bg-tertiary-container px-2 py-0.5 text-[10px] font-bold text-tertiary">
-                      {{ item.validationStatus }}
+                      {{ item.validationStatus | uiLabel:'status' }}
                     </span>
                   </button>
                 }
@@ -168,14 +171,14 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
             @if (selectedRecommendation(); as rec) {
               <div class="space-y-3 rounded-xl border border-outline-variant bg-surface p-4 text-xs">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <p class="text-sm font-bold text-on-surface">{{ rec.programName || 'Propuesta #' + rec.id }}</p>
-                  <span class="rounded-full border border-outline-variant px-2.5 py-0.5 font-mono text-[11px] text-secondary">
-                    {{ rec.validationStatus }}
+                  <p class="text-sm font-bold text-on-surface">{{ rec.programName || 'Plan sugerido' }}</p>
+                  <span class="rounded-full border border-outline-variant px-2.5 py-0.5 text-[11px] font-semibold text-secondary">
+                    {{ rec.validationStatus | uiLabel:'status' }}
                   </span>
                 </div>
                 <p class="text-on-surface-variant">
-                  Generada: <span class="font-mono text-on-surface">{{ rec.generatedAt }}</span> ·
-                  Duración: <span class="font-mono text-on-surface">{{ rec.weeksCount }} semana(s)</span>
+                  Creada: <span class="text-on-surface">{{ rec.generatedAt | friendlyDate }}</span> ·
+                  Duración: <span class="text-on-surface">{{ rec.weeksCount }} {{ rec.weeksCount === 1 ? 'semana' : 'semanas' }}</span>
                 </p>
                 <p class="text-on-surface-variant">
                   Requiere validación humana:
@@ -243,7 +246,7 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
               <div class="space-y-2">
                 @for (rule of contraindications(); track rule.id) {
                   <div class="rounded-xl border border-outline-variant bg-surface p-3 text-xs">
-                    <p class="font-mono text-secondary">Ejercicio #{{ rule.exerciseId }} ↔ Limitación #{{ rule.limitationId }}</p>
+                    <p class="font-semibold text-secondary">{{ exerciseNameById(rule.exerciseId) }}</p>
                     <p class="mt-1 text-on-surface-variant">{{ rule.reason }}</p>
                   </div>
                 }
@@ -253,7 +256,7 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-6 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-bold text-on-surface">Catálogo técnico ({{ exercises().length }})</h2>
+              <h2 class="text-sm font-bold text-on-surface">Catálogo de ejercicios ({{ exercises().length }})</h2>
               <a routerLink="/ejercicios" class="text-xs font-semibold text-primary hover:underline">Ver catálogo →</a>
             </div>
             @if (exercises().length === 0) {
@@ -266,9 +269,9 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
                   <div class="flex items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3 py-2.5 text-xs">
                     <div class="min-w-0">
                       <p class="truncate font-semibold text-on-surface">{{ ex.name }}</p>
-                      <p class="text-[11px] text-on-surface-variant">{{ ex.muscleGroup }} · {{ ex.difficultyLevel }}</p>
+                      <p class="text-[11px] text-on-surface-variant">{{ ex.muscleGroup | uiLabel:'muscleGroup' }} · {{ ex.difficultyLevel | uiLabel:'difficulty' }}</p>
                     </div>
-                    <span class="font-mono text-[10px] text-secondary">{{ ex.environment }}</span>
+                    <span class="text-[10px] font-semibold text-secondary">{{ ex.environment | uiLabel:'environment' }}</span>
                   </div>
                 }
               </div>
@@ -277,25 +280,25 @@ export type TrainerPanelTab = 'validacion' | 'reglas' | 'alertas';
         </div>
       }
 
-      <!-- SUBPANEL 3: ASESORÍAS Y ALERTAS (slots reales listos para WebSocket / HU-025 / HU-027) -->
+      <!-- SUBPANEL 3: ASESORÍAS Y ALERTAS -->
       @if (activeTab() === 'alertas') {
         <div class="grid gap-4 md:grid-cols-2">
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-bold text-on-surface">Alertas de dolor / emergencia en tiempo real</h2>
+              <h2 class="text-sm font-bold text-on-surface">Alertas de dolor o emergencia</h2>
               <span class="rounded-full border border-outline-variant bg-surface px-2.5 py-0.5 text-[10px] font-semibold text-on-surface-variant">
-                WebSocket /emergency
+                En tiempo real
               </span>
             </div>
             <p class="rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-              No hay alertas activas en este momento. Cuando un atleta asignado envíe un reporte desde el módulo de emergencia, el evento entrará en esta bandeja.
+              No hay alertas activas en este momento. Cuando un atleta asignado envíe un reporte de dolor o emergencia, aparecerá en esta bandeja.
             </p>
           </section>
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-3">
-            <h2 class="text-sm font-bold text-on-surface">Pool de solicitudes de asesoría</h2>
+            <h2 class="text-sm font-bold text-on-surface">Solicitudes de asesoría</h2>
             <p class="rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-              Sin solicitudes abiertas. Esta vista se alimentará automáticamente con la asignación de clientes y consultas (<span class="font-mono text-secondary">HU-025</span> / <span class="font-mono text-secondary">HU-027</span>).
+              Sin solicitudes abiertas por ahora. Aquí aparecerán tus clientes asignados y sus solicitudes de asesoría.
             </p>
           </section>
         </div>
@@ -385,7 +388,9 @@ export class TrainerDashboardPageComponent implements OnInit {
         next: (res) => {
           this.deciding.set(false);
           this.decisionReason = '';
-          this.feedback.set(`Propuesta #${res.id} marcada como ${res.validationStatus}.`);
+          this.feedback.set(
+            `Propuesta marcada como ${formatUiLabel(res.validationStatus, 'status').toLowerCase()}.`,
+          );
           this.loadRecommendations();
         },
         error: (err: Error) => {
@@ -393,6 +398,10 @@ export class TrainerDashboardPageComponent implements OnInit {
           this.error.set(err.message);
         },
       });
+  }
+
+  exerciseNameById(exerciseId: number): string {
+    return this.exercises().find((e) => e.id === exerciseId)?.name ?? `Regla de ejercicio (${exerciseId})`;
   }
 
   private loadRulesPanel(): void {

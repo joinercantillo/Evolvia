@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   GenerateRecommendationRequest,
   GeneratedRecommendationResponse,
@@ -50,15 +51,8 @@ export class RecommendationsApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const msg =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(
-        () => new Error(msg || 'No fue posible procesar la recomendación de rutina.'),
-      );
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado en recomendaciones IA.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos procesar la sugerencia de rutina en este momento.'),
+    );
   }
 }

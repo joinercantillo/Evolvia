@@ -10,11 +10,12 @@ import {
   EmergencyType,
 } from '../../core/models/emergency.models';
 import { EmergencyApiService } from '../../core/services/emergency-api.service';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
 
 @Component({
   selector: 'app-emergency-report',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UiLabelPipe],
   template: `
     <section class="mx-auto max-w-3xl space-y-5">
       <header>
@@ -22,14 +23,14 @@ import { EmergencyApiService } from '../../core/services/emergency-api.service';
           class="inline-flex items-center gap-1.5 rounded-full border border-error/50 bg-error-container px-3 py-1 text-xs font-semibold text-error"
         >
           <span class="material-symbols-outlined text-sm">emergency</span>
-          Protocolo de Seguridad · Bypass de IA
+          Atención inmediata · Seguridad física
         </span>
         <h1 class="mt-2 text-2xl font-bold text-on-surface sm:text-3xl">
-          Reportar dolor o emergencia
+          ¿Sientes dolor o necesitas ayuda?
         </h1>
         <p class="mt-1 text-sm text-on-surface-variant">
-          Si sientes dolor agudo o experimentas una emergencia durante el entrenamiento, detente inmediatamente.
-          Este flujo excluye la IA y activa el protocolo conservador y la notificación al entrenador autorizado.
+          Si sientes dolor agudo o una emergencia durante el entrenamiento, detén el ejercicio de inmediato.
+          Tu reporte se atiende de forma prioritaria y directa, sin respuestas automáticas de IA.
         </p>
       </header>
 
@@ -108,7 +109,15 @@ import { EmergencyApiService } from '../../core/services/emergency-api.service';
             (click)="submitReport()"
             class="w-full rounded-xl bg-error px-4 py-3.5 text-sm font-bold text-on-surface transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-45"
           >
-            {{ submitting() ? 'Procesando...' : 'Reportar ' + (selectedType() === 'EMERGENCIA' ? 'Emergencia' : 'Dolor') }}
+            @if (submitting()) {
+              Enviando reporte...
+            } @else if (selectedType() === 'EMERGENCIA') {
+              Reportar Emergencia
+            } @else if (selectedType() === 'DOLORE') {
+              Reportar Dolor
+            } @else {
+              Selecciona el tipo de reporte
+            }
           </button>
 
           @if (!selectedType()) {
@@ -122,15 +131,18 @@ import { EmergencyApiService } from '../../core/services/emergency-api.service';
       @if (result(); as res) {
         <div class="space-y-3 rounded-2xl border border-primary/45 bg-surface-container-low p-6">
           <div class="flex items-center justify-between gap-2">
-            <h2 class="text-lg font-bold" [class]="res.trainerMayNotRespond ? 'text-tertiary' : 'text-primary'">
-              Evento registrado (#{{ res.eventId }})
-            </h2>
-            <span class="rounded-full border border-outline-variant bg-surface px-3 py-1 font-mono text-xs text-secondary">
-              {{ res.deliveryStatus }}
+            <div>
+              <h2 class="text-lg font-bold" [class]="res.trainerMayNotRespond ? 'text-tertiary' : 'text-primary'">
+                Reporte recibido
+              </h2>
+              <p class="text-[11px] text-on-surface-variant">Referencia #{{ res.eventId }}</p>
+            </div>
+            <span class="rounded-full border border-outline-variant bg-surface px-3 py-1 text-xs font-semibold text-secondary">
+              {{ res.deliveryStatus | uiLabel:'deliveryStatus' }}
             </span>
           </div>
           <p class="text-xs text-on-surface-variant">
-            Estado: <strong class="text-on-surface">{{ res.status }}</strong>
+            Estado: <strong class="text-on-surface">{{ res.status | uiLabel:'status' }}</strong>
           </p>
           <p class="text-sm text-on-surface">{{ res.message }}</p>
 

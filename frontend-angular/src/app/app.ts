@@ -14,15 +14,15 @@ export interface NavItem {
 }
 
 const ATHLETE_NAV: readonly NavItem[] = [
-  { path: '/athlete', label: 'Inicio Atleta', icon: 'space_dashboard' },
-  { path: '/onboarding', label: 'Onboarding inicial', icon: 'auto_fix_high' },
+  { path: '/athlete', label: 'Inicio', icon: 'space_dashboard' },
+  { path: '/onboarding', label: 'Configuración inicial', icon: 'auto_fix_high' },
   { path: '/perfil', label: 'Mi Perfil Físico y Salud', icon: 'person' },
-  { path: '/limitaciones', label: 'Limitaciones y Allowlist', icon: 'healing' },
+  { path: '/limitaciones', label: 'Lesiones y cuidados', icon: 'healing' },
   { path: '/objetivos', label: 'Mis Objetivos', icon: 'track_changes' },
   { path: '/mediciones', label: 'Evolución Corporal', icon: 'monitoring' },
   { path: '/ejercicios', label: 'Catálogo de Ejercicios', icon: 'fitness_center' },
   { path: '/programas', label: 'Programas', icon: 'calendar_month' },
-  { path: '/recomendaciones', label: 'Recomendaciones IA', icon: 'auto_awesome' },
+  { path: '/recomendaciones', label: 'Sugerencias IA', icon: 'auto_awesome' },
   { path: '/asistente-ia', label: 'Asistente IA', icon: 'smart_toy' },
   { path: '/privacidad', label: 'Privacidad y Datos', icon: 'shield_lock' },
   { path: '/emergencia', label: 'Dolor / Emergencia', icon: 'emergency', tone: 'danger' },
@@ -42,9 +42,9 @@ const ADMIN_NAV: readonly NavItem[] = [
   { path: '/admin', label: 'Panel Admin', icon: 'admin_panel_settings' },
   { path: '/trainer', label: 'Vista Entrenador', icon: 'clinical_notes' },
   { path: '/athlete', label: 'Vista Atleta', icon: 'space_dashboard' },
-  { path: '/limitaciones', label: 'Limitaciones y Matriz', icon: 'gpp_maybe' },
+  { path: '/limitaciones', label: 'Reglas de seguridad física', icon: 'gpp_maybe' },
   { path: '/ejercicios', label: 'Catálogo de Ejercicios', icon: 'fitness_center' },
-  { path: '/recomendaciones', label: 'Recomendaciones IA', icon: 'auto_awesome' },
+  { path: '/recomendaciones', label: 'Sugerencias IA', icon: 'auto_awesome' },
   { path: '/programas', label: 'Programas', icon: 'calendar_month' },
   { path: '/asistente-ia', label: 'Asistente IA', icon: 'smart_toy' },
   { path: '/perfil', label: 'Mi Perfil Físico y Salud', icon: 'person' },
@@ -133,6 +133,9 @@ export class App {
     const role = this.currentRole();
     if (role === 'ADMIN') return ADMIN_NAV;
     if (role === 'ENTRENADOR') return TRAINER_NAV;
+    if (this.profile()?.onboardingCompleted) {
+      return ATHLETE_NAV.filter((item) => item.path !== '/onboarding');
+    }
     return ATHLETE_NAV;
   });
 

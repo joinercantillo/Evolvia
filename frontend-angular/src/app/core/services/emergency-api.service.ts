@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   EmergencyCreateRequest,
   EmergencyEventResponse,
@@ -98,14 +99,10 @@ export class EmergencyApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return throwError(() => new Error('No pudimos conectarnos con el servidor de emergencias.'));
-      }
-      const serverError = error.error as { message?: string } | null;
-      const message = serverError?.message || error.message || 'Error de emergencia.';
-      return throwError(() => new Error(message));
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos enviar el reporte en este momento. Intenta de nuevo.', {
+        0: 'No pudimos conectarnos en este momento. Si es urgente, contacta a los servicios de emergencia locales.',
+      }),
+    );
   }
 }

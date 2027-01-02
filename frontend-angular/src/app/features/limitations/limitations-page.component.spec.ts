@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import { AuthApiService } from '../../core/services/auth-api.service';
+import { ExercisesApiService } from '../../core/services/exercises-api.service';
 import { LimitationsApiService } from '../../core/services/limitations-api.service';
 import { LimitationsPageComponent } from './limitations-page.component';
 
@@ -58,7 +60,9 @@ describe('LimitationsPageComponent', () => {
     await TestBed.configureTestingModule({
       imports: [LimitationsPageComponent],
       providers: [
+        provideRouter([]),
         { provide: LimitationsApiService, useValue: apiMock },
+        { provide: ExercisesApiService, useValue: { listExercises: vi.fn().mockReturnValue(of({ items: [] })) } },
         { provide: AuthApiService, useValue: { hasAnyRole: (roles: string[]) => roles.includes('ATLETA') } },
       ],
     }).compileComponents();
@@ -86,6 +90,6 @@ describe('LimitationsPageComponent', () => {
     expect(apiMock.createLimitation).toHaveBeenCalledWith(
       expect.objectContaining({ bodyZone: 'zona lumbar', severity: 'MODERADA' }),
     );
-    expect(component.feedback()).toContain('invalidadas: 1');
+    expect(component.feedback()).toContain('Se actualizaron 1 plan(es)');
   });
 });

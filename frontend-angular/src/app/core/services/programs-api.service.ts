@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   AiRecommendationResponse,
   CreateManualProgramPayload,
@@ -49,15 +50,8 @@ export class ProgramsApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const serverMessage =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(
-        () => new Error(serverMessage || 'Error al procesar el programa de entrenamiento.'),
-      );
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado con el servicio de programas.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos cargar o guardar tu programa de entrenamiento en este momento.'),
+    );
   }
 }

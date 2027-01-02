@@ -148,7 +148,7 @@ describe('ExerciseCatalogPageComponent', () => {
     expect(text).toContain('Alto impacto articular contraindicado para rodilla izquierda');
     expect(text).toContain('CC BY 4.0');
     expect(text).toContain('Guía textual accesible de flexiones en pared.');
-    expect(text).toContain('Alternativa textual accesible');
+    expect(text).toContain('Descripción del ejercicio');
   });
 
   it('activa fallback accesible automáticamente cuando falla la carga de una imagen', () => {

@@ -9,11 +9,14 @@ import {
 } from '../../core/models/recommendations.models';
 import { AuthApiService } from '../../core/services/auth-api.service';
 import { RecommendationsApiService } from '../../core/services/recommendations-api.service';
+import { FriendlyDatePipe } from '../../shared/pipes/friendly-date.pipe';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
+import { formatUiLabel } from '../../shared/utils/ui-labels.util';
 
 @Component({
   selector: 'app-recommendations-page',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, FormsModule, RouterLink, UiLabelPipe, FriendlyDatePipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-6">
       <header class="flex flex-wrap items-start justify-between gap-4">
@@ -22,13 +25,13 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
             class="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary-container px-3 py-1 text-xs font-semibold text-primary"
           >
             <span class="material-symbols-outlined text-sm">auto_awesome</span>
-            IA Segura · Structured Outputs + Postvalidación
+            Sugerencias personalizadas y seguras
           </span>
           <h1 class="mt-2 text-2xl font-bold text-on-surface sm:text-3xl">
-            Recomendaciones de Rutina IA y Validación
+            Sugerencias de Rutina y Revisión
           </h1>
           <p class="mt-1 text-sm text-on-surface-variant">
-            Genera propuestas acotadas a tu allowlist determinista y gestiona su aprobación humana cuando existan limitaciones activas.
+            Recibe rutinas adaptadas a tu nivel y seguras para tus lesiones, con revisión de un entrenador cuando corresponda.
           </p>
         </div>
         <a
@@ -54,9 +57,9 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
       <div class="grid gap-6 lg:grid-cols-12">
         <!-- Generador IA -->
         <div class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-5">
-          <h2 class="text-base font-bold text-on-surface">Solicitar nueva recomendación IA</h2>
+          <h2 class="text-base font-bold text-on-surface">Solicitar nueva sugerencia de rutina</h2>
           <p class="mt-1 text-xs text-on-surface-variant">
-            El BFF consulta tu perfil, limitaciones y allowlist en Core antes de invocar el LLM.
+            Revisamos tu perfil y tus limitaciones físicas antes de crear tu rutina recomendada.
           </p>
 
           <form [formGroup]="form" (ngSubmit)="generate()" class="mt-4 space-y-3.5">
@@ -133,14 +136,11 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
               <div class="flex items-center justify-between gap-2">
                 <p class="text-sm font-bold text-on-surface">{{ gen.proposal.programName }}</p>
                 <span class="rounded-full border border-tertiary/40 bg-tertiary-container px-2.5 py-0.5 text-[10px] font-bold text-tertiary">
-                  {{ gen.validationStatus }}
+                  {{ gen.validationStatus | uiLabel:'status' }}
                 </span>
               </div>
               <p class="text-xs text-secondary">
-                <strong>IA Insight:</strong> {{ gen.proposal.rationale }}
-              </p>
-              <p class="font-mono text-[11px] text-on-surface-variant">
-                Confianza: {{ (gen.proposal.confidence * 100).toFixed(0) }}% · Reglas: {{ gen.rulesVersion }} · Modelo: {{ gen.aiMetadata.model }}
+                <strong>¿Por qué esta rutina?</strong> {{ gen.proposal.rationale }}
               </p>
               @if (gen.requiresTrainerApproval) {
                 <p class="rounded-lg border border-tertiary/40 bg-tertiary-container p-2 text-[11px] text-tertiary">
@@ -157,10 +157,10 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
           <div class="flex items-center justify-between gap-2">
             <div>
               <h2 class="text-base font-bold text-on-surface">
-                Historial y Bandeja de Decisiones ({{ recommendations().length }})
+                Historial y Bandeja de Revisiones ({{ recommendations().length }})
               </h2>
               <p class="text-xs text-on-surface-variant">
-                Rol actual: <strong class="font-mono text-secondary">{{ currentRoleLabel() }}</strong>
+                Perfil: <strong class="text-secondary">{{ currentRoleLabel() | uiLabel:'role' }}</strong>
               </p>
             </div>
             <button
@@ -198,10 +198,10 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
                   <div class="flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <p class="text-sm font-bold text-on-surface">
-                        {{ item.programName || 'Recomendación #' + item.id }}
+                        {{ item.programName || 'Plan sugerido' }}
                       </p>
-                      <p class="mt-0.5 font-mono text-[11px] text-on-surface-variant">
-                        ID #{{ item.id }} · {{ item.weeksCount }} semana(s) · {{ item.generatedAt }}
+                      <p class="mt-0.5 text-[11px] text-on-surface-variant">
+                        {{ item.weeksCount }} {{ item.weeksCount === 1 ? 'semana' : 'semanas' }} · {{ item.generatedAt | friendlyDate }}
                       </p>
                     </div>
                     <span
@@ -213,7 +213,7 @@ import { RecommendationsApiService } from '../../core/services/recommendations-a
                             : 'rounded-full border border-tertiary/40 bg-tertiary-container px-2.5 py-0.5 text-[11px] font-bold text-tertiary'
                       "
                     >
-                      {{ item.validationStatus }}
+                      {{ item.validationStatus | uiLabel:'status' }}
                     </span>
                   </div>
 
@@ -318,7 +318,9 @@ export class RecommendationsPageComponent implements OnInit {
         next: (res) => {
           this.generating.set(false);
           this.latestGenerated.set(res);
-          this.feedback.set(`Propuesta "${res.proposal.programName}" generada en estado ${res.validationStatus}.`);
+          this.feedback.set(
+            `Propuesta "${res.proposal.programName}" creada (${formatUiLabel(res.validationStatus, 'status')}).`,
+          );
           this.loadRecommendations();
         },
         error: (err: Error) => {
@@ -344,7 +346,9 @@ export class RecommendationsPageComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.decidingId.set(null);
-          this.feedback.set(`Recomendación #${res.id} actualizada a ${res.validationStatus}.`);
+          this.feedback.set(
+            `Sugerencia marcada como ${formatUiLabel(res.validationStatus, 'status').toLowerCase()}.`,
+          );
           this.loadRecommendations();
         },
         error: (err: Error) => {
