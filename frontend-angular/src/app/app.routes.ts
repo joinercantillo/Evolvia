@@ -41,7 +41,7 @@ export const routes: Routes = [
       import('./features/profile/onboarding-wizard/onboarding-wizard.component').then(
         (m) => m.OnboardingWizardComponent,
       ),
-    title: 'EvolvIA — Onboarding inicial',
+    title: 'EvolvIA — Configuración inicial',
     canActivate: [roleGuard(['ATLETA', 'ADMIN'])],
   },
   {
@@ -59,7 +59,7 @@ export const routes: Routes = [
       import('./features/limitations/limitations-page.component').then(
         (m) => m.LimitationsPageComponent,
       ),
-    title: 'EvolvIA — Limitaciones y Contraindicaciones',
+    title: 'EvolvIA — Lesiones y cuidados',
     canActivate: [authGuard],
   },
   {
@@ -104,7 +104,7 @@ export const routes: Routes = [
       import('./features/recommendations/recommendations-page.component').then(
         (m) => m.RecommendationsPageComponent,
       ),
-    title: 'EvolvIA — Recomendaciones IA y Validación',
+    title: 'EvolvIA — Sugerencias de rutina',
     canActivate: [authGuard],
   },
   {

@@ -51,6 +51,9 @@ describe('AdminDashboardPageComponent', () => {
 
     fixture.componentInstance.selectTab('operacion');
     fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('HU-030');
+    const text = (fixture.nativeElement as HTMLElement).textContent ?? '';
+    expect(text).toContain('Usuarios y Roles');
+    expect(text).toContain('Próximamente');
+    expect(text).not.toContain('HU-030');
   });
 });

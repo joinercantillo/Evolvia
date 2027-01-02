@@ -4,10 +4,13 @@ import { FormsModule } from '@angular/forms';
 import { AuthApiService } from '../../core/services/auth-api.service';
 import { PrivacyApiService } from '../../core/services/privacy-api.service';
 import { Consent, ConsentScope, DeletionRequest, TrainerConsent } from '../../core/models/privacy.models';
+import { FriendlyDatePipe } from '../../shared/pipes/friendly-date.pipe';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
+import { formatConsentDescription } from '../../shared/utils/ui-labels.util';
 
 @Component({
   selector: 'app-privacy-page',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, UiLabelPipe, FriendlyDatePipe],
   templateUrl: './privacy-page.component.html',
 })
 export class PrivacyPageComponent implements OnInit {
@@ -21,6 +24,8 @@ export class PrivacyPageComponent implements OnInit {
   readonly exportStatus = signal('');
   readonly error = signal('');
   readonly success = signal('');
+  readonly pendingRevokeScope = signal<ConsentScope | null>(null);
+  readonly confirmDeletionOpen = signal(false);
   deletionReason = '';
 
   readonly scopes: ConsentScope[] = ['AVISO_PRIVACIDAD', 'DATOS_SENSIBLES', 'IA_EXTERNA'];
@@ -86,12 +91,25 @@ export class PrivacyPageComponent implements OnInit {
     });
   }
 
+  consentDescription(scope: ConsentScope): string {
+    return formatConsentDescription(scope);
+  }
+
+  requestRevoke(scope: ConsentScope): void {
+    this.pendingRevokeScope.set(scope);
+  }
+
+  cancelRevoke(): void {
+    this.pendingRevokeScope.set(null);
+  }
+
   revokeConsent(consent: Consent | undefined): void {
     if (!consent) return;
+    this.pendingRevokeScope.set(null);
     this.privacyApi.revokeConsent(consent.id).subscribe({
       next: (updated) => {
         this.consents.set([updated, ...this.consents().filter((item) => item.scope !== updated.scope)]);
-        this.success.set('Consentimiento revocado.');
+        this.success.set('Permiso desactivado correctamente.');
       },
       error: (error: Error) => this.error.set(error.message),
     });
@@ -131,8 +149,16 @@ export class PrivacyPageComponent implements OnInit {
     });
   }
 
+  openDeletionConfirm(): void {
+    this.confirmDeletionOpen.set(true);
+  }
+
+  cancelDeletionConfirm(): void {
+    this.confirmDeletionOpen.set(false);
+  }
+
   requestDeletion(): void {
-    if (!window.confirm('¿Confirmas la solicitud de eliminación de tu cuenta y/o datos? Esta acción será registrada.')) return;
+    this.confirmDeletionOpen.set(false);
     this.privacyApi.createDeletionRequest({ reason: this.deletionReason || undefined }).subscribe({
       next: (request) => {
         this.deletionRequests.set([request, ...this.deletionRequests()]);

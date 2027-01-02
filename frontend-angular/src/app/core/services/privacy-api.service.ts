@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   Consent,
   DeletionRequest,
@@ -88,13 +89,8 @@ export class PrivacyApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const serverMessage =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(() => new Error(serverMessage || 'Error al comunicarse con el servicio de privacidad.'));
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos actualizar tu configuración de privacidad. Intenta de nuevo.'),
+    );
   }
 }

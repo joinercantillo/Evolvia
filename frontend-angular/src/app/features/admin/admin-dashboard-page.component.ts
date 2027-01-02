@@ -8,13 +8,14 @@ import { ContraindicationItem } from '../../core/models/limitations.models';
 import { DashboardApiService } from '../../core/services/dashboard-api.service';
 import { ExercisesApiService } from '../../core/services/exercises-api.service';
 import { LimitationsApiService } from '../../core/services/limitations-api.service';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
 
 export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
 
 @Component({
   selector: 'app-admin-dashboard-page',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, RouterLink, UiLabelPipe],
   template: `
     <section class="mx-auto max-w-6xl space-y-5">
       <header class="flex flex-wrap items-start justify-between gap-4">
@@ -26,10 +27,10 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
             Portal Administrador
           </span>
           <h1 class="mt-2 font-headline text-2xl font-bold text-on-surface sm:text-3xl">
-            Panel de Operación y Parametrización
+            Panel de Administración
           </h1>
           <p class="mt-1 text-xs text-on-surface-variant sm:text-sm">
-            Supervisa métricas reales de la plataforma, catálogo maestro y reglas clínicas desde subpaneles integrados.
+            Supervisa las estadísticas de la plataforma, el catálogo de ejercicios y las reglas de seguridad física.
           </p>
         </div>
 
@@ -88,7 +89,7 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
         } @else if (summary(); as data) {
           @if (data.partialFailures.length > 0) {
             <div class="rounded-xl border border-tertiary/40 bg-tertiary-container/40 p-3 text-xs text-tertiary">
-              Fuentes no disponibles al consolidar métricas: {{ data.partialFailures.join(', ') }}.
+              Algunas estadísticas no pudieron cargarse en este momento. Intenta actualizar más tarde.
             </div>
           }
 
@@ -135,9 +136,9 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
           </div>
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-3">
-            <h2 class="text-sm font-bold text-on-surface">Estado de métricas avanzadas</h2>
+            <h2 class="text-sm font-bold text-on-surface">Estadísticas detalladas</h2>
             <p class="text-xs text-on-surface-variant">
-              Las series históricas de usuarios activos, distribución por objetivo y adherencia semanal se poblarán automáticamente desde el Core al implementarse el endpoint de analítica agregada (<span class="font-mono text-primary">HU-032</span>).
+              Próximamente verás aquí la evolución de usuarios activos, objetivos más frecuentes y constancia semanal en la plataforma.
             </p>
           </section>
         }
@@ -179,10 +180,12 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
                   <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-outline-variant bg-surface px-3.5 py-2.5 text-xs">
                     <div>
                       <p class="font-semibold text-on-surface">{{ ex.name }}</p>
-                      <p class="text-[11px] text-on-surface-variant">{{ ex.muscleGroup }} · {{ ex.difficultyLevel }} · {{ ex.equipment }}</p>
+                      <p class="text-[11px] text-on-surface-variant">
+                        {{ ex.muscleGroup | uiLabel:'muscleGroup' }} · {{ ex.difficultyLevel | uiLabel:'difficulty' }} · {{ ex.equipment | uiLabel:'equipment' }}
+                      </p>
                     </div>
-                    <span class="rounded bg-secondary-container px-2 py-0.5 font-mono text-[10px] text-secondary">
-                      {{ ex.environment }}
+                    <span class="rounded bg-secondary-container px-2 py-0.5 text-[10px] font-semibold text-secondary">
+                      {{ ex.environment | uiLabel:'environment' }}
                     </span>
                   </div>
                 }
@@ -192,7 +195,7 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 lg:col-span-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
-              <h2 class="text-sm font-bold text-on-surface">Matriz clínica ({{ contraindications().length }})</h2>
+              <h2 class="text-sm font-bold text-on-surface">Reglas de seguridad ({{ contraindications().length }})</h2>
               <a routerLink="/limitaciones" class="text-xs font-semibold text-primary hover:underline">Gestionar →</a>
             </div>
             @if (contraindications().length === 0) {
@@ -203,7 +206,7 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
               <div class="space-y-2">
                 @for (rule of contraindications(); track rule.id) {
                   <div class="rounded-xl border border-outline-variant bg-surface p-3 text-xs">
-                    <p class="font-mono text-tertiary">Ejercicio #{{ rule.exerciseId }} ↔ Limitación #{{ rule.limitationId }}</p>
+                    <p class="font-semibold text-tertiary">{{ exerciseNameById(rule.exerciseId) }}</p>
                     <p class="mt-1 text-on-surface-variant">{{ rule.reason }}</p>
                   </div>
                 }
@@ -213,26 +216,26 @@ export type AdminPanelTab = 'metricas' | 'catalogo' | 'operacion';
         </div>
       }
 
-      <!-- SUBPANEL 3: OPERACIÓN (USUARIOS Y VERIFICACIÓN DE ENTRENADORES — listo para HU-030 / HU-033) -->
+      <!-- SUBPANEL 3: OPERACIÓN -->
       @if (activeTab() === 'operacion') {
         <div class="grid gap-4 md:grid-cols-2">
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-on-surface">Usuarios y Roles</h2>
-              <span class="rounded bg-surface px-2 py-0.5 font-mono text-[10px] text-primary">HU-030</span>
+              <span class="rounded bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">Próximamente</span>
             </div>
             <p class="rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-              Contenedor listo para la tabla paginada, filtros por rol (<span class="font-mono">ATLETA / ENTRENADOR / ADMIN</span>), cambio de rol y activación/desactivación de cuentas en cuanto se habilite <span class="font-mono">/api/v1/admin/users</span>.
+              Muy pronto podrás consultar el listado de usuarios, filtrar por perfil (Atleta, Entrenador o Administrador) y gestionar el estado de cada cuenta desde aquí.
             </p>
           </section>
 
           <section class="rounded-2xl border border-outline-variant bg-surface-container-low p-5 space-y-3">
             <div class="flex items-center justify-between gap-2">
               <h2 class="text-sm font-bold text-on-surface">Verificación de Entrenadores</h2>
-              <span class="rounded bg-surface px-2 py-0.5 font-mono text-[10px] text-primary">HU-033 / HU-026</span>
+              <span class="rounded bg-surface px-2 py-0.5 text-[10px] font-semibold text-primary">Próximamente</span>
             </div>
             <p class="rounded-xl border border-dashed border-outline-variant bg-surface p-4 text-xs text-on-surface-variant">
-              Contenedor listo para la bandeja de solicitudes de certificación (<span class="font-mono">CONSENTIMIENTO_ENTRENADOR</span>) y controles de aprobación o rechazo en cuanto se habilite <span class="font-mono">/api/v1/admin/trainers/verifications</span>.
+              Aquí podrás revisar las solicitudes de certificación de nuevos entrenadores y aprobar o rechazar su habilitación.
             </p>
           </section>
         </div>
@@ -280,6 +283,10 @@ export class AdminDashboardPageComponent implements OnInit {
     if (tab === 'catalogo' && !this.catalogLoaded) {
       this.loadCatalogAndRules();
     }
+  }
+
+  exerciseNameById(exerciseId: number): string {
+    return this.exercises().find((e) => e.id === exerciseId)?.name ?? `Regla de ejercicio (${exerciseId})`;
   }
 
   loadCatalogAndRules(): void {

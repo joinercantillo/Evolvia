@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { Observable, catchError, tap, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   ObjectivePayload,
   ObjectiveView,
@@ -132,32 +133,12 @@ export class ProfileApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return throwError(
-          () =>
-            new Error(
-              'No pudimos conectarnos con el servidor en este momento. No te preocupes, tus datos siguen guardados como borrador en este dispositivo.',
-            ),
-        );
-      }
-      if (error.status === 401) {
-        return throwError(
-          () =>
-            new Error(
-              'Inicia sesión para guardar tu perfil en tu cuenta. No te preocupes, tu borrador sigue guardado en este dispositivo.',
-            ),
-        );
-      }
-      const serverMsg =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? Array.isArray(error.error.message)
-            ? error.error.message.join('. ')
-            : String(error.error.message)
-          : error.message;
-      return throwError(() => new Error(serverMsg || 'Error al comunicarse con el servidor.'));
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado al procesar la solicitud.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos guardar tu perfil en este momento. Intenta de nuevo.', {
+        0: 'No pudimos conectarnos en este momento. No te preocupes, tus datos siguen guardados como borrador en este dispositivo.',
+        401: 'Inicia sesión para guardar tu perfil en tu cuenta. No te preocupes, tu borrador sigue guardado en este dispositivo.',
+      }),
+    );
   }
 }
 

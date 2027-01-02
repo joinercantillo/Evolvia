@@ -128,31 +128,20 @@
             </div>
           }
         } @else {
-          @if (!sidebarCollapsed()) {
+          @if (!sidebarCollapsed() && currentRole() === 'ATLETA') {
             <div class="rounded-xl border border-outline-variant bg-surface-container-low p-3">
-              <p class="truncate text-xs font-semibold text-on-surface">
-                Usuario {{ authApiService.currentUser()?.sub ?? '' }}
-              </p>
-              <p class="mt-0.5 text-[11px] text-on-surface-variant">
-                Rol: {{ authApiService.currentUser()?.role ?? 'No disponible' }}
-              </p>
-            </div>
-
-            @if (currentRole() === 'ATLETA') {
-              <div class="rounded-xl border border-outline-variant bg-surface-container-low p-3">
-                <div class="flex items-center justify-between text-xs">
-                  <span class="text-on-surface-variant">Estado del perfil</span>
-                  <span class="font-semibold text-primary">
-                    {{ profile()?.onboardingCompleted ? 'Completo' : 'Pendiente' }}
-                  </span>
-                </div>
-                @if (profile()?.physicalProfile?.bmi) {
-                  <p class="mt-1 font-mono text-xs text-secondary tabular-nums">
-                    IMC actual: {{ profile()?.physicalProfile?.bmi }}
-                  </p>
-                }
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-on-surface-variant">Estado del perfil</span>
+                <span class="font-semibold text-primary">
+                  {{ profile()?.onboardingCompleted ? 'Completo' : 'Pendiente' }}
+                </span>
               </div>
-            }
+              @if (profile()?.physicalProfile?.bmi) {
+                <p class="mt-1 font-mono text-xs text-secondary tabular-nums">
+                  IMC actual: {{ profile()?.physicalProfile?.bmi }}
+                </p>
+              }
+            </div>
           }
 
           <div

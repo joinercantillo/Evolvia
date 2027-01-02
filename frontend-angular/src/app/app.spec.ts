@@ -41,7 +41,8 @@ describe('App', () => {
     expect(logo).not.toBeNull();
     expect(compiled.textContent).toContain('Mi Perfil Físico y Salud');
     expect(compiled.textContent).toContain('Mis Objetivos');
-    expect(compiled.textContent).toContain('Limitaciones y Allowlist');
+    expect(compiled.textContent).toContain('Lesiones y cuidados');
+    expect(compiled.textContent).not.toContain('Allowlist');
     expect(compiled.textContent).toContain('Asistente IA');
     expect(compiled.textContent).toContain('Dolor / Emergencia');
     expect(compiled.textContent).not.toContain('HU-005');

@@ -5,7 +5,6 @@ import { Router, RouterLink } from '@angular/router';
 import {
   ACTIVITY_LEVEL_OPTIONS,
   ActivityLevel,
-  OBJECTIVE_STATUS_OPTIONS,
   OBJECTIVE_TYPE_PRESETS,
   ObjectiveStatus,
   OnboardingDraft,
@@ -13,6 +12,7 @@ import {
   SENSITIVE_DATA_NOTICE,
 } from '../../../core/models/profile.models';
 import { ProfileApiService } from '../../../core/services/profile-api.service';
+import { UiLabelPipe } from '../../../shared/pipes/ui-label.pipe';
 import {
   PROFILE_LIMITS,
   birthDateRangeValidator,
@@ -32,7 +32,7 @@ interface WizardStepMeta {
 @Component({
   selector: 'app-onboarding-wizard',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, UiLabelPipe],
   templateUrl: './onboarding-wizard.component.html',
 })
 export class OnboardingWizardComponent implements OnInit {
@@ -41,7 +41,7 @@ export class OnboardingWizardComponent implements OnInit {
   private readonly router = inject(Router);
 
   readonly steps: readonly WizardStepMeta[] = [
-    { index: 1, title: 'Datos y biometría', subtitle: 'Información personal y medidas', icon: 'person' },
+    { index: 1, title: 'Datos y medidas', subtitle: 'Información personal y medidas', icon: 'person' },
     { index: 2, title: 'Salud y privacidad', subtitle: 'Cuidado y consentimiento', icon: 'verified_user' },
     { index: 3, title: 'Objetivo inicial', subtitle: 'Meta principal', icon: 'track_changes' },
     { index: 4, title: 'Revisar y confirmar', subtitle: 'Verificación final', icon: 'fact_check' },
@@ -49,7 +49,13 @@ export class OnboardingWizardComponent implements OnInit {
 
   readonly activityLevels = ACTIVITY_LEVEL_OPTIONS;
   readonly objectivePresets = OBJECTIVE_TYPE_PRESETS;
-  readonly objectiveStatuses = OBJECTIVE_STATUS_OPTIONS;
+  readonly genderOptions = [
+    { value: '', label: 'Prefiero no decirlo' },
+    { value: 'Femenino', label: 'Femenino' },
+    { value: 'Masculino', label: 'Masculino' },
+    { value: 'No binario', label: 'No binario' },
+    { value: 'Otro', label: 'Otro' },
+  ] as const;
   readonly limits = PROFILE_LIMITS;
   readonly sensitiveNotice = SENSITIVE_DATA_NOTICE;
 
@@ -217,10 +223,14 @@ export class OnboardingWizardComponent implements OnInit {
     }
   }
 
+  selectActivityLevel(value: ActivityLevel): void {
+    this.physicalForm.controls.activityLevel.setValue(value);
+  }
+
   saveDraftManually(): void {
     const draft = this.buildDraft();
     this.profileApi.saveDraft(draft);
-    this.draftFeedback.set('Borrador guardado. Puedes cerrar y reanudar tu onboarding cuando quieras.');
+    this.draftFeedback.set('Borrador guardado. Puedes cerrar y continuar tu configuración inicial cuando quieras.');
     setTimeout(() => this.draftFeedback.set(null), 4500);
   }
 
@@ -293,7 +303,7 @@ export class OnboardingWizardComponent implements OnInit {
         this.isSubmitting.set(false);
         this.resumedDraftAt.set(null);
         this.submitSuccess.set(
-          'Perfil inicial, antropometría y objetivo guardados correctamente en EVOLVIA.',
+          '¡Listo! Guardamos tu perfil inicial, tus medidas y tu objetivo en EvolvIA.',
         );
         setTimeout(() => {
           void this.router.navigate(['/perfil']);

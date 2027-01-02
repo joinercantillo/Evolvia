@@ -105,6 +105,7 @@ export class MeasurementsPageComponent implements OnInit {
   readonly latestMeasurement = signal<MeasurementView | null>(null);
   readonly selectedMetricKey = signal<MeasurementMetricKey>('weightKg');
   readonly activePeriodPreset = signal<'ALL' | '30D' | '90D' | 'YEAR' | 'CUSTOM'>('ALL');
+  readonly measurementsDesc = computed(() => [...this.measurements()].reverse());
 
   readonly isLoading = signal<boolean>(true);
   readonly isSaving = signal<boolean>(false);
@@ -178,7 +179,7 @@ export class MeasurementsPageComponent implements OnInit {
 
     if (this.form.invalid) {
       if (this.form.hasError('atLeastOneMeasure')) {
-        this.errorMessage.set('Debes registrar al menos una medida antropométrica.');
+        this.errorMessage.set('Ingresa al menos una medida corporal para guardar.');
       } else {
         this.errorMessage.set('Revisa los valores ingresados antes de guardar la medición.');
       }

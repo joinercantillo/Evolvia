@@ -93,12 +93,16 @@
         <span class="flex h-9 w-9 items-center justify-center rounded-xl bg-primary-container text-primary">
           <span class="material-symbols-outlined text-xl">calendar_today</span>
         </span>
-        <h2 class="text-base font-bold text-on-surface">Valor meta, fecha límite y estado</h2>
+        <h2 class="text-base font-bold text-on-surface">
+          {{ editingId() ? 'Valor meta, fecha límite y estado' : 'Valor meta y fecha límite' }}
+        </h2>
       </div>
 
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4" [class.sm:grid-cols-3]="editingId()" [class.sm:grid-cols-2]="!editingId()">
         <div>
-          <label for="obj-target" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">Valor meta</label>
+          <label for="obj-target" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">
+            Valor meta ({{ selectedPresetMeta.unitHint }})
+          </label>
           <input
             id="obj-target"
             type="number"
@@ -119,18 +123,40 @@
           />
         </div>
 
-        <div>
-          <label for="obj-status" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">Estado</label>
-          <select
-            id="obj-status"
-            formControlName="status"
-            class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+        @if (editingId()) {
+          <div>
+            <label for="obj-status" class="mb-1.5 block text-xs font-semibold text-on-surface-variant">Estado</label>
+            <select
+              id="obj-status"
+              formControlName="status"
+              class="w-full rounded-xl border border-outline-variant bg-surface-container px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+            >
+              @for (st of statuses; track st.value) {
+                <option [value]="st.value" class="bg-surface-container text-on-surface">{{ st.label }}</option>
+              }
+            </select>
+          </div>
+        }
+      </div>
+
+      <div class="mt-5 flex flex-wrap items-center justify-end gap-2 border-t border-outline-variant/60 pt-4">
+        @if (editingId()) {
+          <button
+            type="button"
+            (click)="cancelEdit()"
+            class="rounded-xl border border-outline-variant bg-surface-container-high px-4 py-2 text-sm font-semibold text-on-surface hover:bg-surface-container-highest"
           >
-            @for (st of statuses; track st.value) {
-              <option [value]="st.value" class="bg-surface-container text-on-surface">{{ st.label }}</option>
-            }
-          </select>
-        </div>
+            Cancelar
+          </button>
+        }
+        <button
+          type="submit"
+          [disabled]="isSaving()"
+          class="inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-sm font-bold text-on-primary transition hover:brightness-110 disabled:opacity-60"
+        >
+          <span class="material-symbols-outlined text-lg">save</span>
+          {{ editingId() ? 'Actualizar objetivo' : 'Guardar objetivo' }}
+        </button>
       </div>
     </section>
   </form>
@@ -149,11 +175,15 @@
           <div class="flex items-center gap-2.5">
             <span class="font-semibold text-on-surface">{{ labelForType(draftObj.type) }}</span>
             <span class="rounded-md bg-secondary-container px-2 py-0.5 text-[11px] font-semibold text-secondary">
-              Borrador local · {{ draftObj.status }}
+              Borrador local · {{ draftObj.status | uiLabel:'status' }}
             </span>
           </div>
           <p class="mt-1 font-mono text-xs text-on-surface-variant tabular-nums">
-            Meta: {{ draftObj.targetValue ?? 'Sin definir' }} · Fecha límite: {{ draftObj.deadline ?? 'Sin definir' }}
+            Meta: {{ draftObj.targetValue ?? 'Sin definir' }}
+            @if (draftObj.targetValue !== null && unitHintForType(draftObj.type)) {
+              ({{ unitHintForType(draftObj.type) }})
+            }
+            · Fecha límite: {{ draftObj.deadline ?? 'Sin definir' }}
           </p>
         </div>
       </div>
@@ -165,29 +195,51 @@
               <div class="flex items-center gap-2.5">
                 <span class="font-semibold text-on-surface">{{ labelForType(item.type) }}</span>
                 <span class="rounded-md bg-primary-container px-2 py-0.5 text-[11px] font-semibold text-primary">
-                  {{ item.status }}
+                  {{ item.status | uiLabel:'status' }}
                 </span>
               </div>
               <p class="mt-1 font-mono text-xs text-on-surface-variant tabular-nums">
-                Meta: {{ item.targetValue ?? 'Sin definir' }} · Fecha límite: {{ item.deadline ?? 'Sin definir' }}
+                Meta: {{ item.targetValue ?? 'Sin definir' }}
+                @if (item.targetValue !== null && unitHintForType(item.type)) {
+                  ({{ unitHintForType(item.type) }})
+                }
+                · Fecha límite: {{ item.deadline ?? 'Sin definir' }}
               </p>
             </div>
 
-            <div class="flex items-center gap-2">
-              <button
-                type="button"
-                (click)="editObjective(item)"
-                class="rounded-lg border border-outline-variant bg-surface-container-high px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary/50"
-              >
-                Editar
-              </button>
-              <button
-                type="button"
-                (click)="deleteObjective(item)"
-                class="rounded-lg border border-error/35 bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container hover:brightness-110"
-              >
-                Eliminar
-              </button>
+            <div class="flex flex-wrap items-center gap-2">
+              @if (pendingDeleteId() === item.id) {
+                <span class="text-xs font-semibold text-error">¿Eliminar objetivo?</span>
+                <button
+                  type="button"
+                  (click)="deleteObjective(item)"
+                  class="rounded-lg bg-error px-3 py-1.5 text-xs font-bold text-on-surface hover:brightness-110"
+                >
+                  Confirmar
+                </button>
+                <button
+                  type="button"
+                  (click)="cancelDelete()"
+                  class="rounded-lg border border-outline-variant bg-surface-container-high px-3 py-1.5 text-xs font-semibold text-on-surface"
+                >
+                  Cancelar
+                </button>
+              } @else {
+                <button
+                  type="button"
+                  (click)="editObjective(item)"
+                  class="rounded-lg border border-outline-variant bg-surface-container-high px-3 py-1.5 text-xs font-semibold text-on-surface hover:border-primary/50"
+                >
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  (click)="requestDelete(item)"
+                  class="rounded-lg border border-error/35 bg-error-container px-3 py-1.5 text-xs font-semibold text-on-error-container hover:brightness-110"
+                >
+                  Eliminar
+                </button>
+              }
             </div>
           </div>
         }

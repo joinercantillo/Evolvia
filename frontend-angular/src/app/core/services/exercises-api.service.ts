@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   ExerciseCatalogPage,
   ExerciseCatalogQuery,
@@ -36,15 +37,8 @@ export class ExercisesApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const serverMessage =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(
-        () => new Error(serverMessage || 'Error al consultar el catálogo de ejercicios.'),
-      );
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado al cargar ejercicios.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos cargar el catálogo de ejercicios en este momento.'),
+    );
   }
 }

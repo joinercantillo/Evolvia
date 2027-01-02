@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   AdminDashboardSummary,
   AthleteDashboardSummary,
@@ -32,13 +33,8 @@ export class DashboardApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      const msg =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? String(error.error.message)
-          : error.message;
-      return throwError(() => new Error(msg || 'No fue posible cargar el resumen del dashboard.'));
-    }
-    return throwError(() => new Error('Ocurrió un error al consultar el dashboard.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos cargar tu panel principal en este momento.'),
+    );
   }
 }

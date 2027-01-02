@@ -1,6 +1,7 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpHeaders, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable, catchError, throwError } from 'rxjs';
+import { extractUserFriendlyError } from '../../shared/utils/http-error.util';
 import {
   CreateMeasurementPayload,
   LatestMeasurementResponse,
@@ -97,26 +98,12 @@ export class MeasurementsApiService {
   }
 
   private handleError(error: unknown): Observable<never> {
-    if (error instanceof HttpErrorResponse) {
-      if (error.status === 0) {
-        return throwError(
-          () => new Error('No pudimos conectarnos con el servidor. Verifica tu conexión e intenta de nuevo.'),
-        );
-      }
-      if (error.status === 401) {
-        return throwError(() => new Error('Tu sesión ha expirado. Inicia sesión nuevamente para continuar.'));
-      }
-      if (error.status === 403) {
-        return throwError(() => new Error('No tienes permisos para realizar esta acción sobre estas mediciones.'));
-      }
-      const serverMsg =
-        typeof error.error === 'object' && error.error !== null && 'message' in error.error
-          ? Array.isArray(error.error.message)
-            ? error.error.message.join('. ')
-            : String(error.error.message)
-          : error.message;
-      return throwError(() => new Error(serverMsg || 'Error al procesar las mediciones antropométricas.'));
-    }
-    return throwError(() => new Error('Ocurrió un error inesperado al consultar tus mediciones.'));
+    return throwError(() =>
+      extractUserFriendlyError(error, 'No pudimos guardar o consultar tus medidas corporales. Intenta de nuevo.', {
+        0: 'No pudimos conectarnos en este momento. Verifica tu conexión e intenta de nuevo.',
+        401: 'Tu sesión ha expirado. Inicia sesión nuevamente para continuar.',
+        403: 'No tienes permisos para realizar esta acción sobre estas mediciones.',
+      }),
+    );
   }
 }

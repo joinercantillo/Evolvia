@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { ExerciseCatalogItem, ExerciseEnvironment } from '../../core/models/exercise.models';
 import { ObjectiveView } from '../../core/models/profile.models';
 import {
@@ -12,6 +13,7 @@ import {
 import { ExercisesApiService } from '../../core/services/exercises-api.service';
 import { ProfileApiService } from '../../core/services/profile-api.service';
 import { ProgramsApiService } from '../../core/services/programs-api.service';
+import { UiLabelPipe } from '../../shared/pipes/ui-label.pipe';
 
 export type WorkoutsTab = 'list' | 'ai' | 'manual';
 
@@ -33,7 +35,7 @@ export interface ManualWeekDraft {
 @Component({
   selector: 'app-workouts-page',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink, UiLabelPipe],
   templateUrl: './workouts-page.component.html',
 })
 export class WorkoutsPageComponent implements OnInit {
@@ -57,6 +59,10 @@ export class WorkoutsPageComponent implements OnInit {
   readonly programs = signal<ProgramSummaryItem[]>([]);
   readonly selectedProgram = signal<ProgramDetail | null>(null);
   readonly objectives = signal<ObjectiveView[]>([]);
+  readonly selectableObjectives = computed(() => {
+    const active = this.objectives().filter((o) => o.status === 'ACTIVO' || o.status === 'PAUSADO');
+    return active.length > 0 ? active : this.objectives();
+  });
   readonly allowedExercises = signal<ExerciseCatalogItem[]>([]);
 
   // Modalidad común para filtrar ejercicios compatibles
@@ -124,14 +130,15 @@ export class WorkoutsPageComponent implements OnInit {
     this.profileApi.getProfile().subscribe({
       next: (profile) => {
         this.objectives.set(profile.objectives ?? []);
-        const firstId = Number(profile.objectives?.[0]?.id ?? 0);
+        const preferred = this.selectableObjectives()[0];
+        const firstId = Number(preferred?.id ?? 0);
         if (firstId > 0) {
           if (!this.aiObjectiveId) this.aiObjectiveId = firstId;
           if (!this.manualObjectiveId) this.manualObjectiveId = firstId;
         }
       },
       error: () => {
-        // Perfil opcional en caso de estar en onboarding incompleto
+        // Perfil opcional en caso de estar en configuración inicial incompleta
       },
     });
 
@@ -216,8 +223,8 @@ export class WorkoutsPageComponent implements OnInit {
           );
           this.successMessage.set(
             res.requiresTrainerApproval
-              ? 'Rutina IA generada en estado PENDIENTE_VALIDACION hasta aprobación de un entrenador certificado.'
-              : 'Rutina IA generada. Revísala antes de activarla.',
+              ? 'Rutina generada y pendiente de revisión por un entrenador certificado.'
+              : 'Rutina generada. Revísala antes de activarla.',
           );
           this.activeTab.set('list');
           this.refreshProgramsList();
@@ -340,7 +347,7 @@ export class WorkoutsPageComponent implements OnInit {
         this.manualName = '';
         this.successMessage.set(
           created.requiresTrainerApproval
-            ? 'Programa creado en estado PENDIENTE_VALIDACION por limitaciones activas.'
+            ? 'Programa creado y pendiente de revisión por tus limitaciones activas.'
             : 'Programa manual creado. Revísalo y actívalo cuando estés listo.',
         );
         this.activeTab.set('list');
@@ -360,7 +367,7 @@ export class WorkoutsPageComponent implements OnInit {
       case 'APROBADO':
         return 'Aprobado';
       case 'PENDIENTE_VALIDACION':
-        return 'Pendiente validación entrenador';
+        return 'Pendiente de revisión';
       case 'RECHAZADO':
         return 'Rechazado';
       case 'ARCHIVADO':

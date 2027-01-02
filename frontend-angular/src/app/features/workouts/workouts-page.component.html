@@ -3,7 +3,7 @@
   <header class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p class="text-xs font-semibold tracking-wider text-primary uppercase">
-        HU-011 · Programas personalizados · Reglas v{{ rulesVersion() }}
+        Planes personalizados
       </p>
       <h1 id="workouts-title" class="mt-1 text-2xl font-bold tracking-tight text-on-surface sm:text-3xl">
         Programas de Entrenamiento
@@ -165,15 +165,15 @@
                   <div class="flex items-center justify-between gap-2">
                     <span class="font-semibold text-sm text-on-surface">{{ item.name }}</span>
                     <span class="rounded-md border border-outline-variant px-2 py-0.5 text-[11px] font-semibold">
-                      {{ item.origin }}
+                      {{ item.origin | uiLabel:'origin' }}
                     </span>
                   </div>
                   <div class="flex flex-wrap items-center gap-2 text-xs text-on-surface-variant">
                     <span>{{ statusLabel(item.validationStatus) }}</span>
                     <span>·</span>
-                    <span>{{ item.weeksCount }} sem.</span>
+                    <span>{{ item.weeksCount }} {{ item.weeksCount === 1 ? 'semana' : 'semanas' }}</span>
                     <span>·</span>
-                    <span>{{ item.sessionsCount }} ses.</span>
+                    <span>{{ item.sessionsCount }} {{ item.sessionsCount === 1 ? 'sesión' : 'sesiones' }}</span>
                   </div>
                 </button>
               </li>
@@ -189,7 +189,7 @@
             <div>
               <div class="flex flex-wrap items-center gap-2">
                 <span class="rounded-md bg-surface-container px-2 py-0.5 text-xs font-semibold text-primary">
-                  Origen: {{ program.origin }}
+                  {{ program.origin | uiLabel:'origin' }}
                 </span>
                 <span class="rounded-md border border-outline-variant px-2 py-0.5 text-xs font-semibold text-on-surface">
                   {{ statusLabel(program.validationStatus) }}
@@ -226,7 +226,7 @@
             >
               <span class="material-symbols-outlined text-base text-tertiary" aria-hidden="true">gpp_maybe</span>
               <p>
-                Este plan está <strong>PENDIENTE_VALIDACION</strong> porque tienes limitaciones activas. No puede activarse hasta recibir aprobación de un entrenador certificado.
+                Este plan está <strong>pendiente de revisión</strong> porque tienes limitaciones activas. No puede activarse hasta recibir aprobación de un entrenador certificado.
               </p>
             </div>
           }
@@ -242,11 +242,11 @@
                 </div>
 
                 <div class="mt-3 flex flex-col gap-3">
-                  @for (session of week.sessions; track session.id) {
+                  @for (session of week.sessions; track session.id; let si = $index) {
                     <div class="rounded-lg border border-outline-variant bg-surface-container-low p-3">
                       <div class="flex items-center justify-between text-xs text-on-surface-variant">
-                        <span class="font-semibold text-on-surface">Sesión #{{ session.id }}</span>
-                        <span>{{ session.durationMin ?? 45 }} min · {{ session.status }}</span>
+                        <span class="font-semibold text-on-surface">Sesión {{ si + 1 }}</span>
+                        <span>{{ session.durationMin ?? 45 }} min · {{ session.status | uiLabel:'status' }}</span>
                       </div>
 
                       <ul class="mt-2 flex flex-col gap-1.5">
@@ -255,7 +255,7 @@
                             <span class="font-medium text-on-surface">
                               {{ ex.exerciseName }}
                               @if (ex.muscleGroup) {
-                                <span class="text-on-surface-variant">({{ ex.muscleGroup }})</span>
+                                <span class="text-on-surface-variant">({{ ex.muscleGroup | uiLabel:'muscleGroup' }})</span>
                               }
                             </span>
                             <span class="text-on-surface-variant">
@@ -292,22 +292,28 @@
       <div>
         <h2 class="text-lg font-bold text-on-surface">Generar programa asistido por IA</h2>
         <p class="text-xs text-on-surface-variant">
-          La IA solo selecciona ejercicios autorizados en tu allowlist determinista del Core.
+          Tu plan solo incluirá ejercicios seguros y adaptados a tus limitaciones físicas.
         </p>
       </div>
 
       <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
           Objetivo
-          <select
-            name="aiObjectiveId"
-            [(ngModel)]="aiObjectiveId"
-            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
-          >
-            @for (obj of objectives(); track obj.id) {
-              <option [ngValue]="+obj.id">{{ obj.type }} ({{ obj.status }})</option>
-            }
-          </select>
+          @if (selectableObjectives().length === 0) {
+            <div class="rounded-xl border border-dashed border-outline-variant bg-surface-container px-3 py-2 text-xs text-on-surface-variant">
+              Sin objetivos aún. <a routerLink="/objetivos" class="font-semibold text-primary underline">Crea un objetivo</a>
+            </div>
+          } @else {
+            <select
+              name="aiObjectiveId"
+              [(ngModel)]="aiObjectiveId"
+              class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+            >
+              @for (obj of selectableObjectives(); track obj.id) {
+                <option [ngValue]="+obj.id">{{ obj.type | uiLabel:'objectiveType' }} ({{ obj.status | uiLabel:'status' }})</option>
+              }
+            </select>
+          }
         </label>
 
         <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
@@ -401,15 +407,21 @@
 
         <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
           Objetivo
-          <select
-            name="manualObjectiveId"
-            [(ngModel)]="manualObjectiveId"
-            class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
-          >
-            @for (obj of objectives(); track obj.id) {
-              <option [ngValue]="+obj.id">{{ obj.type }} ({{ obj.status }})</option>
-            }
-          </select>
+          @if (selectableObjectives().length === 0) {
+            <div class="rounded-xl border border-dashed border-outline-variant bg-surface-container px-3 py-2 text-xs text-on-surface-variant">
+              Sin objetivos aún. <a routerLink="/objetivos" class="font-semibold text-primary underline">Crea un objetivo</a>
+            </div>
+          } @else {
+            <select
+              name="manualObjectiveId"
+              [(ngModel)]="manualObjectiveId"
+              class="rounded-xl border border-outline-variant bg-surface-container px-3 py-2 text-sm text-on-surface"
+            >
+              @for (obj of selectableObjectives(); track obj.id) {
+                <option [ngValue]="+obj.id">{{ obj.type | uiLabel:'objectiveType' }} ({{ obj.status | uiLabel:'status' }})</option>
+              }
+            </select>
+          }
         </label>
 
         <label class="flex flex-col gap-1 text-xs font-medium text-on-surface">
@@ -503,48 +515,63 @@
               </div>
 
               @for (ex of week.exercises; track $index; let ei = $index) {
-                <div class="grid grid-cols-2 gap-2 rounded-lg border border-outline-variant bg-surface-container-low p-2.5 sm:grid-cols-6">
-                  <select
-                    [name]="'exId_' + wi + '_' + ei"
-                    [(ngModel)]="ex.exerciseId"
-                    class="col-span-2 rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
-                  >
-                    @for (item of allowedExercises(); track item.id) {
-                      <option [ngValue]="item.id">{{ item.name }} ({{ item.muscleGroup }})</option>
-                    }
-                  </select>
+                <div class="grid grid-cols-2 items-end gap-2 rounded-lg border border-outline-variant bg-surface-container-low p-2.5 sm:grid-cols-6">
+                  <label class="col-span-2 flex flex-col gap-1 text-[11px] font-medium text-on-surface-variant">
+                    Ejercicio
+                    <select
+                      [name]="'exId_' + wi + '_' + ei"
+                      [(ngModel)]="ex.exerciseId"
+                      class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1.5 text-xs text-on-surface"
+                    >
+                      @for (item of allowedExercises(); track item.id) {
+                        <option [ngValue]="item.id">{{ item.name }} ({{ item.muscleGroup | uiLabel:'muscleGroup' }})</option>
+                      }
+                    </select>
+                  </label>
 
-                  <input
-                    type="number"
-                    min="1"
-                    max="10"
-                    [name]="'exSets_' + wi + '_' + ei"
-                    [(ngModel)]="ex.sets"
-                    aria-label="Series"
-                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
-                  />
-                  <input
-                    type="number"
-                    min="1"
-                    max="50"
-                    [name]="'exReps_' + wi + '_' + ei"
-                    [(ngModel)]="ex.reps"
-                    aria-label="Repeticiones"
-                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
-                  />
-                  <input
-                    type="number"
-                    min="15"
-                    max="600"
-                    [name]="'exRest_' + wi + '_' + ei"
-                    [(ngModel)]="ex.restSeconds"
-                    aria-label="Descanso segundos"
-                    class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1 text-xs text-on-surface"
-                  />
+                  <label class="flex flex-col gap-1 text-[11px] font-medium text-on-surface-variant">
+                    Series
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      [name]="'exSets_' + wi + '_' + ei"
+                      [(ngModel)]="ex.sets"
+                      aria-label="Series"
+                      class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1.5 text-xs text-on-surface"
+                    />
+                  </label>
+
+                  <label class="flex flex-col gap-1 text-[11px] font-medium text-on-surface-variant">
+                    Reps
+                    <input
+                      type="number"
+                      min="1"
+                      max="50"
+                      [name]="'exReps_' + wi + '_' + ei"
+                      [(ngModel)]="ex.reps"
+                      aria-label="Repeticiones"
+                      class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1.5 text-xs text-on-surface"
+                    />
+                  </label>
+
+                  <label class="flex flex-col gap-1 text-[11px] font-medium text-on-surface-variant">
+                    Descanso (s)
+                    <input
+                      type="number"
+                      min="15"
+                      max="600"
+                      [name]="'exRest_' + wi + '_' + ei"
+                      [(ngModel)]="ex.restSeconds"
+                      aria-label="Descanso segundos"
+                      class="rounded-lg border border-outline-variant bg-surface-container px-2 py-1.5 text-xs text-on-surface"
+                    />
+                  </label>
+
                   <button
                     type="button"
                     (click)="removeExerciseFromWeek(wi, ei)"
-                    class="rounded-lg border border-outline-variant px-2 py-1 text-xs text-error"
+                    class="rounded-lg border border-outline-variant px-2 py-1.5 text-xs font-semibold text-error hover:bg-error-container"
                   >
                     Quitar
                   </button>
